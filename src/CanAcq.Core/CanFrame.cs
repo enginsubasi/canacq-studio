@@ -34,6 +34,9 @@ public readonly record struct CanFrame
     public byte Length { get; init; }
     public FrameFlags Flags { get; init; }
 
+    /// <summary>Zero-based channel. Always 0 for the adapter; imported recordings may use others.</summary>
+    public byte Channel { get; init; }
+
     public bool IsExtended => (Flags & FrameFlags.Extended) != 0;
     public bool IsRemote => (Flags & FrameFlags.Remote) != 0;
     public bool IsTransmitted => (Flags & FrameFlags.Transmitted) != 0;

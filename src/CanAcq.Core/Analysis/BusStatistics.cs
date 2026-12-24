@@ -13,7 +13,8 @@ public sealed record BusSnapshot(
     long Total, double FramesPerSecond, double BusLoad, double PeakLoad, IReadOnlyList<MessageStatistics> Messages);
 
 /// <summary>Counts, rates, cycle times, and the bus load estimated from the frames seen.</summary>
-public sealed class BusStatistics(PagedStore<CanFrame> frames, int bitsPerSecond) : FrameFollower(frames)
+public sealed class BusStatistics(
+    PagedStore<CanFrame> frames, int bitsPerSecond, bool sentFramesUseBus = true) : FrameFollower(frames)
 {
     private const long SecondNs = 1_000_000_000;
 
@@ -92,8 +93,12 @@ public sealed class BusStatistics(PagedStore<CanFrame> frames, int bitsPerSecond
                 if (frame.TimeNs / SecondNs != LastSecond) _peakLoad = Math.Max(_peakLoad, Load(frame.TimeNs));
                 LastSecond = frame.TimeNs / SecondNs;
                 _total++;
-                _allFrames.Add(frame.TimeNs, 1);
-                _allBits.Add(frame.TimeNs, FrameBits.Count(frame));
+                // In loopback modes the echo already represents the sent frame.
+                if (sentFramesUseBus || !frame.IsTransmitted)
+                {
+                    _allFrames.Add(frame.TimeNs, 1);
+                    _allBits.Add(frame.TimeNs, FrameBits.Count(frame));
+                }
 
                 var key = (frame.Key, frame.IsTransmitted);
                 if (!_entries.TryGetValue(key, out var entry))

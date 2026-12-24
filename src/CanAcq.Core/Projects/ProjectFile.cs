@@ -1,0 +1,90 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using CanAcq.Core.Protocol;
+
+namespace CanAcq.Core.Projects;
+
+public sealed record ConnectionSettings
+{
+    public string Port { get; init; } = "";
+    public int BaudRate { get; init; } = 2_000_000;
+    public CanBitRate BitRate { get; init; } = CanBitRate.Kbps500;
+    public CanMode Mode { get; init; } = CanMode.Silent;
+    public bool ExtendedOnly { get; init; }
+    public string FilterId { get; init; } = "0";
+    public string FilterMask { get; init; } = "0";
+    public bool AutoRetransmit { get; init; } = true;
+}
+
+public sealed record TransmitEntry
+{
+    public string Name { get; init; } = "";
+    public string Id { get; init; } = "0";
+    public bool Extended { get; init; }
+    public bool Remote { get; init; }
+    public string Data { get; init; } = "";
+    public double PeriodMs { get; init; }
+    public bool Active { get; init; }
+}
+
+public sealed record WatchedSignal
+{
+    public string Message { get; init; } = "";
+    public string Signal { get; init; } = "";
+    public bool Plotted { get; init; } = true;
+}
+
+/// <summary>Everything needed to restore a workspace. The transmit switch is deliberately not part of it.</summary>
+public sealed record ProjectFile
+{
+    public const int CurrentVersion = 1;
+    public const string Extension = ".canacq";
+
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        WriteIndented = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        Converters = { new JsonStringEnumConverter() },
+    };
+
+    public int Version { get; init; } = CurrentVersion;
+    public ConnectionSettings Connection { get; init; } = new();
+
+    /// <summary>Database files, relative to the project file where possible.</summary>
+    public IReadOnlyList<string> Databases { get; init; } = [];
+
+    public IReadOnlyList<TransmitEntry> Transmit { get; init; } = [];
+    public IReadOnlyList<WatchedSignal> Signals { get; init; } = [];
+    public string TraceFilter { get; init; } = "";
+
+    public void Save(string path)
+    {
+        var folder = Path.GetDirectoryName(Path.GetFullPath(path))!;
+        var stored = this with { Databases = [.. Databases.Select(d => ToRelative(folder, d))] };
+        // Write beside the target first, so a failure cannot destroy the existing file.
+        var temporary = path + ".tmp";
+        File.WriteAllText(temporary, JsonSerializer.Serialize(stored, Options) + "\n");
+        File.Move(temporary, path, overwrite: true);
+    }
+
+    public static ProjectFile Load(string path)
+    {
+        ProjectFile project;
+        try
+        {
+            project = JsonSerializer.Deserialize<ProjectFile>(File.ReadAllText(path), Options)
+                ?? throw new InvalidDataException("The project file is empty.");
+        }
+        catch (JsonException e)
+        {
+            throw new InvalidDataException($"The project file is damaged: {e.Message}", e);
+        }
+        if (project.Version > CurrentVersion)
+            throw new InvalidDataException($"The project was saved by a newer version of CANAcq Studio (format {project.Version}).");
+        var folder = Path.GetDirectoryName(Path.GetFullPath(path))!;
+        return project with { Databases = [.. project.Databases.Select(d => Path.GetFullPath(d, folder))] };
+    }
+
+    private static string ToRelative(string folder, string path) =>
+        Path.GetRelativePath(folder, Path.GetFullPath(path, folder)).Replace('\\', '/');
+}

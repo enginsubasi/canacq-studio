@@ -6,6 +6,7 @@ public abstract class FrameFollower : IDisposable
     private readonly PagedStore<CanFrame> _frames;
     private readonly Thread _thread;
     private readonly ManualResetEventSlim _stop = new();
+    private volatile bool _completing;
     private long _position;
 
     protected FrameFollower(PagedStore<CanFrame> frames, long start = 0)
@@ -29,6 +30,13 @@ public abstract class FrameFollower : IDisposable
     {
         var target = _frames.Count;
         return SpinWait.SpinUntil(() => Position >= target || Failure != null, timeout) && Failure == null;
+    }
+
+    /// <summary>Processes everything already stored, then stops. Use this when no frame may be skipped.</summary>
+    public void Complete()
+    {
+        _completing = true;
+        if (_thread.IsAlive) _thread.Join();
     }
 
     public void Dispose()
@@ -56,6 +64,7 @@ public abstract class FrameFollower : IDisposable
                 var count = _frames.Read(_position, buffer);
                 if (count == 0)
                 {
+                    if (_completing) return;
                     OnIdle();
                     _stop.Wait(15);
                     continue;
