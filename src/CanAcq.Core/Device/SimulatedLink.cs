@@ -22,6 +22,9 @@ public sealed class SimulatedLink(Func<long, CanFrame> generate, double framesPe
     /// <summary>Other nodes on the simulated bus: frames they send in answer to a frame of the application.</summary>
     public Func<CanFrame, IEnumerable<CanFrame>>? Respond { get; init; }
 
+    /// <summary>Frames that other simulated nodes send by themselves.</summary>
+    public Func<IEnumerable<CanFrame>>? Poll { get; init; }
+
     /// <summary>Everything the application wrote, for tests.</summary>
     public List<byte[]> Writes { get; } = [];
 
@@ -41,6 +44,8 @@ public sealed class SimulatedLink(Func<long, CanFrame> generate, double framesPe
         var count = 0;
         lock (_incoming)
         {
+            foreach (var frame in Poll?.Invoke() ?? [])
+                foreach (var value in FrameCodec.Encode(frame)) _incoming.Enqueue(value);
             while (count < buffer.Length && _incoming.TryDequeue(out var value)) buffer[count++] = value;
         }
         var due = (long)(_clock.Elapsed.TotalSeconds * framesPerSecond);

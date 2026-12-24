@@ -55,7 +55,7 @@ public sealed class DatasetTests : IDisposable
         Assert.InRange(values["PackVoltage"].Min(), 360, 396);
     }
 
-    private static string SamplePath
+    internal static string SamplePath
     {
         get
         {

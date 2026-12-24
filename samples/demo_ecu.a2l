@@ -1,0 +1,58 @@
+ASAP2_VERSION 1 61
+/* Fictional motor controller. The simulated ECU of CANAcq Studio has exactly this memory layout. */
+/begin PROJECT CANAcqSample "Sample project"
+  /begin MODULE DemoEcu "Motor controller"
+
+    /begin MOD_COMMON "Common settings"
+      BYTE_ORDER MSB_LAST
+      ALIGNMENT_WORD 2
+      ALIGNMENT_LONG 4
+    /end MOD_COMMON
+
+    /begin IF_DATA XCP
+      /begin XCP_ON_CAN
+        0x0100
+        CAN_ID_MASTER 0x600
+        CAN_ID_SLAVE 0x601
+        BAUDRATE 500000
+      /end XCP_ON_CAN
+    /end IF_DATA
+
+    /begin COMPU_METHOD CM_Raw "No conversion" IDENTICAL "%6.0" "" /end COMPU_METHOD
+    /begin COMPU_METHOD CM_Speed "Rotational speed" IDENTICAL "%6.0" "rpm" /end COMPU_METHOD
+    /begin COMPU_METHOD CM_Tenth "Torque" RAT_FUNC "%6.1" "Nm" COEFFS 0 10 0 0 0 1 /end COMPU_METHOD
+    /begin COMPU_METHOD CM_Pedal "Pedal" RAT_FUNC "%5.1" "%" COEFFS 0 10 0 0 0 1 /end COMPU_METHOD
+    /begin COMPU_METHOD CM_Temp "Temperature" LINEAR "%4.0" "degC" COEFFS_LINEAR 1 -40 /end COMPU_METHOD
+    /begin COMPU_METHOD CM_Duty "Duty cycle" RAT_FUNC "%5.1" "%" COEFFS 0 2.55 0 0 0 1 /end COMPU_METHOD
+    /begin COMPU_METHOD CM_State "State" TAB_VERB "%1.0" "" COMPU_TAB_REF VT_State /end COMPU_METHOD
+    /begin COMPU_METHOD CM_Switch "Switch" TAB_VERB "%1.0" "" COMPU_TAB_REF VT_Switch /end COMPU_METHOD
+    /begin COMPU_VTAB VT_State "State names" TAB_VERB 3 0 "Off" 1 "Normal" 2 "Boost" /end COMPU_VTAB
+    /begin COMPU_VTAB VT_Switch "Switch names" TAB_VERB 2 0 "Off" 1 "On" /end COMPU_VTAB
+
+    /begin RECORD_LAYOUT RL_Float FNC_VALUES 1 FLOAT32_IEEE ROW_DIR DIRECT /end RECORD_LAYOUT
+    /begin RECORD_LAYOUT RL_Word FNC_VALUES 1 UWORD ROW_DIR DIRECT /end RECORD_LAYOUT
+    /begin RECORD_LAYOUT RL_SignedWord FNC_VALUES 1 SWORD ROW_DIR DIRECT /end RECORD_LAYOUT
+    /begin RECORD_LAYOUT RL_Byte FNC_VALUES 1 UBYTE ROW_DIR DIRECT /end RECORD_LAYOUT
+    /begin RECORD_LAYOUT RL_Axis AXIS_PTS_X 1 UWORD INDEX_INCR DIRECT /end RECORD_LAYOUT
+
+    /begin AXIS_PTS AX_Speed "Speed points" 0x20001000 MotorSpeed RL_Axis 0 CM_Speed 7 0 20000 /end AXIS_PTS
+    /begin AXIS_PTS AX_Pedal "Pedal points" 0x20001010 NO_INPUT_QUANTITY RL_Axis 0 CM_Pedal 7 0 100 /end AXIS_PTS
+
+    /begin CHARACTERISTIC MAP_TorqueLimit "Torque limit by speed and pedal" MAP 0x20001020 RL_SignedWord 0 CM_Tenth 0 300
+      /begin AXIS_DESCR COM_AXIS MotorSpeed CM_Speed 7 0 20000 AXIS_PTS_REF AX_Speed /end AXIS_DESCR
+      /begin AXIS_DESCR COM_AXIS NO_INPUT_QUANTITY CM_Pedal 7 0 100 AXIS_PTS_REF AX_Pedal /end AXIS_DESCR
+    /end CHARACTERISTIC
+    /begin CHARACTERISTIC CUR_FanDuty "Fan duty by temperature" CURVE 0x20001090 RL_Byte 0 CM_Duty 0 100
+      /begin AXIS_DESCR FIX_AXIS MotorTemp CM_Raw 8 0 200 FIX_AXIS_PAR_DIST 20 15 8 /end AXIS_DESCR
+    /end CHARACTERISTIC
+    /begin CHARACTERISTIC PAR_IdleSpeed "Idle speed" VALUE 0x200010A0 RL_Float 0 CM_Speed 500 1500 /end CHARACTERISTIC
+    /begin CHARACTERISTIC PAR_RampUp "Fastest torque rise per second" VALUE 0x200010A4 RL_Word 0 CM_Tenth 0 2000 /end CHARACTERISTIC
+    /begin CHARACTERISTIC SW_FanEnable "Fan enabled" VALUE 0x200010A6 RL_Byte 0 CM_Switch 0 1 /end CHARACTERISTIC
+
+    /begin MEASUREMENT MotorSpeed "Measured speed" FLOAT32_IEEE CM_Speed 0 0 0 20000 ECU_ADDRESS 0x20000000 /end MEASUREMENT
+    /begin MEASUREMENT MotorTorque "Measured torque" SWORD CM_Tenth 0 0 -300 300 ECU_ADDRESS 0x20000004 /end MEASUREMENT
+    /begin MEASUREMENT MotorTemp "Winding temperature" UBYTE CM_Temp 0 0 -40 215 ECU_ADDRESS 0x20000006 /end MEASUREMENT
+    /begin MEASUREMENT MotorState "Operating state" UBYTE CM_State 0 0 0 2 ECU_ADDRESS 0x20000007 /end MEASUREMENT
+    /begin MEASUREMENT CycleCounter "Number of control cycles" ULONG CM_Raw 0 0 0 4294967295 ECU_ADDRESS 0x20000008 /end MEASUREMENT
+  /end MODULE
+/end PROJECT

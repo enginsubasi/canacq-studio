@@ -16,6 +16,6 @@
   <ItemGroup>
     <!-- Avalonia's source generators need a newer compiler than the .NET 9.0.200 SDK ships. -->
     <PackageReference Include="Microsoft.Net.Compilers.Toolset" Version="4.14.0" PrivateAssets="all" />
-    <Content Include="..\..\samples\EV_sample.dbc" Link="samples\EV_sample.dbc" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\samples\*" LinkBase="samples" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
