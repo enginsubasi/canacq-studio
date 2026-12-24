@@ -204,7 +204,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
         if (measurement != _measurement) return;
         FinishMeasurement(measurement);
         if (reason != null)
-            ShowError($"The measurement stopped because the adapter failed: {reason.Message} The recorded data is kept.");
+            ShowError($"The measurement stopped unexpectedly: {reason.Message} The data received so far is kept.");
     }
 
     private void FinishMeasurement(Measurement measurement)
@@ -447,7 +447,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
     [RelayCommand]
     public async Task RecoverAsync()
     {
-        if (InterruptedSessions.Count == 0 || IsRunning || !await ConfirmDiscardAsync()) return;
+        if (InterruptedSessions.Count == 0 || IsRunning || IsBusy || !await ConfirmDiscardAsync()) return;
         var path = InterruptedSessions[0];
         InterruptedSessions = [.. InterruptedSessions.Skip(1)];
         try
@@ -594,8 +594,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
             ShowError(error);
             return null;
         }
-        var trace = Trace;
-        var row = await Task.Run(() => trace.FindNext(filter, afterRow) ?? (afterRow >= 0 ? trace.FindNext(filter, -1) : null));
+        var row = await Trace.FindNextAsync(filter, afterRow);
         if (row == null) ShowInfo($"No frame matches '{SearchText}'.");
         return row;
     }
@@ -792,7 +791,10 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
         BusyText = text;
         BusyProgress = 0;
         try { await work(new Progress<double>(p => BusyProgress = p)); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException) { ShowError($"{text} failed: {e.Message}"); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or ObjectDisposedException)
+        {
+            ShowError($"{text} failed: {e.Message}");
+        }
         finally { IsBusy = false; }
     }
 

@@ -27,14 +27,14 @@
 
 Each task: failing tests, implementation, passing tests, commit.
 
-- [ ] **1. Protocol.** `CanFrame`, `FrameCodec.Encode`, `AdapterConfig.ToBytes`, `StreamParser.Feed`. Tests use every example frame in the protocol document, split at every byte boundary.
-- [ ] **2. Paged store.** `PagedStore<T>` with `Append`, `Count`, `Read`. Tests: more data than the cache, concurrent reader, recovery of a leftover file.
-- [ ] **3. Device and measurement.** `IByteLink`, `SerialLink`, `SimulatedLink`, `Measurement`. Tests: order, timestamps, unplugging, 21,000 frames/s.
-- [ ] **4. Statistics.** Rate, cycle minimum, average, and maximum per ID; estimated bus load.
-- [ ] **5. Database.** DBC loading, decoding, and encoding, including Motorola byte order, signed, multiplexed, and float signals.
-- [ ] **6. Recording.** ASC writer and reader, CSV export.
-- [ ] **7. Transmit.** Single and periodic lists behind the transmit switch.
-- [ ] **8. Project file.** Versioned JSON.
-- [ ] **9. Application shell and theme.**
-- [ ] **10. Trace, data, statistics, graphics, and transmit panes.**
-- [ ] **11. Load test with the UI, adapter test in mode `0x03`, screenshots, user guide.**
+- [x] **1. Protocol.** `CanFrame`, `FrameCodec.Encode`, `AdapterConfig.ToBytes`, `StreamParser.Feed`. Tests use every example frame in the protocol document, split at every byte boundary.
+- [x] **2. Paged store.** `PagedStore<T>` with `Append`, `Count`, `Read`. Tests: more data than the cache, concurrent reader, recovery of a leftover file.
+- [x] **3. Device and measurement.** `IByteLink`, `SerialLink`, `SimulatedLink`, `Measurement`. Tests: order, timestamps, unplugging, 21,000 frames/s.
+- [x] **4. Statistics.** Rate, cycle minimum, average, and maximum per ID; estimated bus load.
+- [x] **5. Database.** DBC loading, decoding, and encoding, including Motorola byte order, signed, multiplexed, and float signals.
+- [x] **6. Recording.** ASC writer and reader, CSV export.
+- [x] **7. Transmit.** Single and periodic lists behind the transmit switch.
+- [x] **8. Project file.** Versioned JSON.
+- [x] **9. Application shell and theme.**
+- [x] **10. Trace, data, statistics, graphics, and transmit panes.**
+- [x] **11. Load test with the UI, adapter test in mode `0x03`, screenshots, user guide.**

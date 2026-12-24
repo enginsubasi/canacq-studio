@@ -68,6 +68,17 @@ public partial class MainWindow : Window
         Close();
     }
 
+    /// <summary>Shows simulated traffic with the sample database.</summary>
+    public async Task StartDemoAsync(bool fullLoad)
+    {
+        OnAddSample(null, new RoutedEventArgs());
+        Workspace.AddSignal("Vehicle_Status", "VehicleSpeed");
+        Workspace.AddSignal("Motor_Status", "MotorTorque");
+        Workspace.AddSignal("Pack_Status", "PackVoltage");
+        Workspace.SelectedPort = Workspace.Ports.First(p => p.Name == (fullLoad ? "sim-full" : "sim"));
+        await Workspace.StartAsync();
+    }
+
     private void RefreshViews()
     {
         TraceTable.RefreshRows();

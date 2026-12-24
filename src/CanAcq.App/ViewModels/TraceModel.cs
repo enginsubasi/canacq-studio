@@ -154,35 +154,49 @@ public sealed class TraceModel
         Refresh(force: true);
     }
 
-    /// <summary>Finds the next matching frame after a visible row and returns its row, or null.</summary>
-    public long? FindNext(FrameFilter filter, long afterRow, CancellationToken cancel = default)
+    /// <summary>Finds the next matching frame after a visible row, starting over at the end. Returns its row, or null.</summary>
+    public async Task<long?> FindNextAsync(FrameFilter filter, long afterRow)
     {
+        if (_data is not { } data) return null;
         if (_mode == TraceMode.FixedPosition)
         {
-            for (var i = afterRow + 1; i < _fixedRows.Count; i++)
-                if (!_fixedRows[(int)i].IsSignal && filter.Matches(_fixedRows[(int)i].Frame)) return i;
+            var found = _fixedRows.FindIndex((int)Math.Min(afterRow + 1, _fixedRows.Count), IsMatch);
+            if (found < 0) found = _fixedRows.FindIndex(IsMatch);
+            return found < 0 ? null : found;
+        }
+        // Rows may be expanded or replaced meanwhile, so the background part works on frames only.
+        var start = afterRow < 0 ? 0 : Locate(afterRow).FrameRow + 1;
+        var (index, count) = (data.FilterIndex, _frameRows);
+        long? frameRow;
+        try { frameRow = await Task.Run(() => Search(start, count) ?? Search(0, Math.Min(start, count))); }
+        catch (ObjectDisposedException) { return null; }
+        return frameRow is { } row && data == _data && index == data.FilterIndex ? ToVisible(row) : null;
+
+        bool IsMatch(TraceRow row) => !row.IsSignal && filter.Matches(row.Frame);
+
+        long? Search(long from, long to)
+        {
+            for (var row = from; row < to; row++)
+                if (TryGetFrame(data, index, row, out var frame, out _) && filter.Matches(frame)) return row;
             return null;
         }
-        for (var row = afterRow < 0 ? 0 : Locate(afterRow).FrameRow + 1; row < _frameRows; row++)
-        {
-            if ((row & 0xFFFF) == 0) cancel.ThrowIfCancellationRequested();
-            if (TryGetFrame(row, out var frame, out _) && filter.Matches(frame)) return ToVisible(row);
-        }
-        return null;
     }
 
     private void Collapse() => _expandedRows.Clear();
 
-    private bool TryGetFrame(long frameRow, out CanFrame frame, out long position)
+    private bool TryGetFrame(long frameRow, out CanFrame frame, out long position) =>
+        TryGetFrame(_data!, _data!.FilterIndex, frameRow, out frame, out position);
+
+    private static bool TryGetFrame(Dataset data, FilteredIndex? index, long frameRow, out CanFrame frame, out long position)
     {
         position = frameRow;
         frame = default;
-        if (_data!.FilterIndex is { } index)
+        if (index != null)
         {
             if (frameRow >= index.Positions.Count) return false;
             position = index.Positions[frameRow];
         }
-        return _data.Frames.Read(position, new Span<CanFrame>(ref frame)) == 1;
+        return data.Frames.Read(position, new Span<CanFrame>(ref frame)) == 1;
     }
 
     /// <summary>Returns the frame row at a visible row and which of its signal lines that is, or -1 for the frame itself.</summary>

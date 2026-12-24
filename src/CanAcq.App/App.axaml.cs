@@ -15,6 +15,8 @@ public partial class App : Application
         {
             var window = new MainWindow();
             desktop.MainWindow = window;
+            if (desktop.Args?.FirstOrDefault(a => a is "--demo" or "--demo-full") is { } demo)
+                window.Opened += async (_, _) => await window.StartDemoAsync(fullLoad: demo == "--demo-full");
             // Files given on the command line are opened, so projects can be started from the file manager.
             foreach (var path in (desktop.Args ?? []).Where(File.Exists))
             {

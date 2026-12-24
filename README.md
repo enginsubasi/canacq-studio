@@ -1,19 +1,45 @@
 # CANAcq Studio
 
-An open-source interface for the [Waveshare USB-CAN-A](https://www.waveshare.com/wiki/USB-CAN-A) adapter.
+An open-source CAN analyzer for the [Waveshare USB-CAN-A](https://www.waveshare.com/wiki/USB-CAN-A) adapter, built to stay responsive on a full bus.
 
-> **Status:** scoping. Requirements are being defined; there is no usable software yet.
+![Live measurement with trace, graphics, data, statistics and transmit panes](docs/images/live.png)
+
+> **Status:** early development. Tested with a real adapter in isolated loopback mode, not yet on a live bus. See the [roadmap](docs/specs/2026-12-25-roadmap-design.md).
+
+## Features
+
+- Trace in chronological or fixed-position view, with filter, search, and decoded signals
+- DBC databases: Intel and Motorola byte order, signed, float, and multiplexed signals, value names
+- Live signal plots with zoom and two cursors
+- Rate, cycle time, and estimated bus load per message
+- Recording to ASC, opening ASC files, export to CSV
+- Single and periodic transmission behind a separate transmit switch
+- Listens silently by default
+- Recovers measurements after a crash
+
+The adapter has no clock, so timestamps come from the computer. It does not report frames it drops.
+
+## Run from source
+
+Requires the [.NET 9 SDK](https://dotnet.microsoft.com/download). On Windows, also the CH341SER driver from the Waveshare wiki.
+
+```sh
+dotnet run --project src/CanAcq.App -c Release
+```
+
+No adapter at hand? Add `-- --demo` to the command to see simulated traffic. The [user guide](docs/user-guide/README.md) explains the rest.
 
 ## Repository layout
 
 | Path | Contents |
 |------|----------|
-| [`docs/device/`](docs/device/) | Device facts and serial protocol |
+| [`src/`](src/) | `CanAcq.Core` (protocol, storage, analysis) and `CanAcq.App` (user interface) |
+| [`tests/`](tests/) | Unit, load, UI, and adapter tests |
+| [`samples/`](samples/) | Sample database |
+| [`docs/device/`](docs/device/) | Device facts and serial protocol, with hardware measurements |
 | [`docs/specs/`](docs/specs/) | Scope and design documents |
-| [`docs/references/`](docs/references/) | Index of source material: datasheets, protocol documents, vendor software |
-| [`CLAUDE.md`](CLAUDE.md) | Working rules for AI coding assistants |
-
-Source and test directories will be added when development starts.
+| [`docs/development/`](docs/development/) | Plans and progress |
+| [`docs/references/`](docs/references/) | Index of source material |
 
 ## License
 
