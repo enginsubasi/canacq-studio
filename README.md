@@ -17,6 +17,7 @@ An open-source CAN analyzer for the [Waveshare USB-CAN-A](https://www.waveshare.
 - Formulas over signals, scatter plot, histogram, and comparison of two recordings
 - Single and periodic transmission behind a separate transmit switch
 - Signal-level editing with waveforms, auto reply, custom panels, and C# scripts
+- OBD-2 live values, trouble codes, readiness, and VIN over ISO-TP; UDS identifier reading
 - Listens silently by default
 - Recovers measurements after a crash
 

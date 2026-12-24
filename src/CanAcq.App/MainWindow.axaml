@@ -312,6 +312,9 @@
     <TabItem Header="Stimulate">
       <v:StimulateView />
     </TabItem>
+    <TabItem Header="Diagnose">
+      <v:DiagnoseView />
+    </TabItem>
     </TabControl>
   </DockPanel>
 </Window>

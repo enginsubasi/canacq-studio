@@ -110,6 +110,23 @@ A script is one class derived from `MeasurementScript`:
 
 > A script has the same rights as you on this computer. Run only scripts you trust. Opening a project loads its script but never runs it.
 
+## Diagnose
+
+![Diagnose tab](../images/diagnose.png)
+
+> Diagnostics sends requests on the vehicle's bus. Use it only with the vehicle parked. If the vehicle's bus is already terminated, switch off the adapter's 120 ohm resistor.
+
+1. Start in Normal mode with the vehicle's bit rate, usually 500 kbit/s, and turn on Transmit.
+2. **Connect** finds the ECUs, the VIN, and the supported values.
+3. **Read live values** polls the chosen values, about 50 per second in total.
+4. **Read codes** shows stored, pending, and permanent trouble codes.
+
+**Clear codes** erases codes, freeze frames, and readiness results. It asks first and saves a report before anything is sent. This cannot be undone.
+
+**Manufacturer values** reads a UDS data identifier. Writing, actuator tests, and security access are not offered.
+
+The port "Simulation, OBD-2 vehicle" lets you try all this without a car.
+
 ## Panes
 
 **Detach** shows a pane in its own window, for example on a second screen. Closing that window brings it back.

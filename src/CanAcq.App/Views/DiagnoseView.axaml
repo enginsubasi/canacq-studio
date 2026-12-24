@@ -1,0 +1,134 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:CanAcq.App.Controls"
+             xmlns:vm="using:CanAcq.App.ViewModels"
+             x:Class="CanAcq.App.Views.DiagnoseView" x:DataType="vm:WorkspaceViewModel">
+  <Grid Margin="8" ColumnDefinitions="*,8,460">
+    <Grid RowDefinitions="5*,8,4*,8,3*">
+      <Border Classes="pane">
+        <DockPanel>
+          <Border DockPanel.Dock="Top" Classes="paneHeader">
+            <DockPanel>
+              <TextBlock Classes="title" Text="Live values" Margin="0,0,12,0" />
+              <TextBlock Classes="muted" Text="{Binding RequestText}" />
+              <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
+                <Button Content="Choose values" IsEnabled="{Binding IsVehicleConnected}">
+                  <Button.Flyout>
+                    <Flyout Placement="Bottom">
+                      <ScrollViewer MaxHeight="420">
+                        <ItemsControl ItemsSource="{Binding Pids}">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:PidViewModel"><CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected}" /></DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </ScrollViewer>
+                    </Flyout>
+                  </Button.Flyout>
+                </Button>
+                <Button Classes="primary" Command="{Binding TogglePollingCommand}" IsEnabled="{Binding IsVehicleConnected}">
+                  <Panel>
+                    <TextBlock Text="Read live values" IsVisible="{Binding !IsPolling}" />
+                    <TextBlock Text="Stop reading" IsVisible="{Binding IsPolling}" />
+                  </Panel>
+                </Button>
+              </StackPanel>
+            </DockPanel>
+          </Border>
+          <Panel>
+            <TextBlock Classes="hint" Text="Connect to a vehicle to see its live values. This sends requests, so it needs Normal mode and Transmit." IsVisible="{Binding !IsVehicleConnected}" />
+            <ScrollViewer IsVisible="{Binding IsVehicleConnected}">
+              <ItemsControl ItemsSource="{Binding Pids}" Margin="6">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:PidViewModel">
+                    <Border BorderBrush="{DynamicResource StudioLine}" BorderThickness="1" CornerRadius="4" Padding="12,8" Margin="4" Width="180" IsVisible="{Binding IsSelected}">
+                      <StackPanel Spacing="4">
+                        <TextBlock Classes="muted" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                          <TextBlock Text="{Binding ValueText}" FontSize="26" FontWeight="SemiBold" MinHeight="34" />
+                          <TextBlock Classes="muted" Text="{Binding Unit}" />
+                        </StackPanel>
+                        <ProgressBar Minimum="{Binding Low}" Maximum="{Binding High}" Value="{Binding Value}" MinWidth="0" Height="5" />
+                      </StackPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </Panel>
+        </DockPanel>
+      </Border>
+
+      <GridSplitter Grid.Row="1" ResizeDirection="Rows" />
+
+      <Border Grid.Row="2" Classes="pane">
+        <DockPanel>
+          <Border DockPanel.Dock="Top" Classes="paneHeader">
+            <DockPanel>
+              <TextBlock Classes="title" Text="Trouble codes" />
+              <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
+                <Button Classes="primary" Content="Read codes" Command="{Binding ReadCodesCommand}" IsEnabled="{Binding IsVehicleConnected}" />
+                <Button Content="Clear codes..." Command="{Binding ClearCodesCommand}" IsEnabled="{Binding AreCodesRead}" ToolTip.Tip="Read the codes first. Clearing asks for confirmation and saves a report." ToolTip.ShowOnDisabled="True" />
+              </StackPanel>
+            </DockPanel>
+          </Border>
+          <c:TextTableView x:Name="CodeTable" AutomationProperties.Name="Trouble codes" />
+        </DockPanel>
+      </Border>
+
+      <GridSplitter Grid.Row="3" ResizeDirection="Rows" />
+
+      <Border Grid.Row="4" Classes="pane">
+        <DockPanel>
+          <Border DockPanel.Dock="Top" Classes="paneHeader"><TextBlock Classes="title" Text="Requests and answers" /></Border>
+          <c:TextTableView x:Name="TransferTable" AutomationProperties.Name="Requests and answers" />
+        </DockPanel>
+      </Border>
+    </Grid>
+
+    <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+
+    <Grid Grid.Column="2" RowDefinitions="Auto,8,*,8,Auto">
+      <Border Classes="pane">
+        <DockPanel>
+          <Border DockPanel.Dock="Top" Classes="paneHeader">
+            <DockPanel>
+              <TextBlock Classes="title" Text="Vehicle" />
+              <Button HorizontalAlignment="Right" Classes="primary" Content="Connect" Command="{Binding ConnectVehicleCommand}" IsEnabled="{Binding !IsDiagnosticBusy}" />
+            </DockPanel>
+          </Border>
+          <SelectableTextBlock Text="{Binding VehicleText}" Margin="14,10" MinHeight="84" LineHeight="21" />
+        </DockPanel>
+      </Border>
+
+      <Border Grid.Row="2" Classes="pane">
+        <DockPanel>
+          <Border DockPanel.Dock="Top" Classes="paneHeader">
+            <DockPanel>
+              <TextBlock Classes="title" Text="Readiness monitors" />
+              <TextBlock x:Name="LampText" Classes="muted" HorizontalAlignment="Right" />
+            </DockPanel>
+          </Border>
+          <c:TextTableView x:Name="MonitorTable" AutomationProperties.Name="Readiness monitors" />
+        </DockPanel>
+      </Border>
+
+      <Border Grid.Row="4" Classes="pane">
+        <DockPanel>
+          <Border DockPanel.Dock="Top" Classes="paneHeader"><TextBlock Classes="title" Text="Manufacturer values (UDS)" /></Border>
+          <StackPanel Margin="12,10" Spacing="8">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Classes="muted" Text="ECU" />
+              <TextBox Classes="mono" Width="100" Text="{Binding EcuText}" AutomationProperties.Name="ECU request ID" />
+              <TextBlock Classes="muted" Text="Identifier" />
+              <TextBox Classes="mono" Width="70" Text="{Binding IdentifierText}" AutomationProperties.Name="Data identifier" />
+              <Button Content="Read" Command="{Binding ReadIdentifierCommand}" IsEnabled="{Binding IsVehicleConnected}" />
+            </StackPanel>
+            <SelectableTextBlock Text="{Binding IdentifierResult}" FontFamily="{StaticResource StudioMono}" TextWrapping="Wrap" MinHeight="18" />
+            <TextBlock Classes="muted" TextWrapping="Wrap" Text="Reads only. Which identifiers exist depends on the manufacturer." />
+          </StackPanel>
+        </DockPanel>
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>

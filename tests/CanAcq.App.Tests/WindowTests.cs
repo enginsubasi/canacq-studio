@@ -358,6 +358,44 @@ public class WindowTests
     });
 
     [Fact]
+    public Task Diagnostics_reads_values_and_clears_codes_only_after_confirmation() => Ui.Run(async (window, dialogs, folder) =>
+    {
+        var workspace = window.Workspace;
+        await StartSimulation(workspace, "sim-obd", CanMode.Normal);
+        await workspace.ConnectVehicleAsync();
+        Assert.False(workspace.IsVehicleConnected);
+        Assert.Contains("Transmit", workspace.Message);
+        workspace.TransmitEnabled = true;
+        await workspace.ConnectVehicleAsync();
+        Assert.True(workspace.IsVehicleConnected, workspace.Message);
+        Assert.Contains("SAMPLE00000000000", workspace.VehicleText);
+        await workspace.ReadCodesAsync();
+        Assert.Equal(3, workspace.TroubleCodes.Count);
+        await workspace.ReadIdentifierAsync();
+        Assert.Contains("SAMPLE", workspace.IdentifierResult);
+        workspace.TogglePolling();
+        await Task.Delay(800);
+        window.FindControl<TabControl>("Tabs")!.SelectedIndex = 3;
+        Ui.Capture(window, "diagnose");
+        Assert.All(workspace.Pids.Where(p => p.IsSelected), p => Assert.NotEqual("", p.ValueText));
+
+        await workspace.ClearCodesAsync();
+        Assert.Equal(3, workspace.TroubleCodes.Count);
+        dialogs.Answers.Enqueue(0);
+        await workspace.ClearCodesAsync();
+        Assert.Equal(3, workspace.TroubleCodes.Count);
+        dialogs.Answers.Enqueue(0);
+        dialogs.Files.Enqueue(Path.Combine(folder, "report.txt"));
+        await workspace.ClearCodesAsync();
+        Assert.Empty(workspace.TroubleCodes);
+        Assert.Contains("P0301", File.ReadAllText(Path.Combine(folder, "report.txt")));
+        workspace.TransmitEnabled = false;
+        await Ui.WaitFor(() => !workspace.IsPolling, "polling to stop");
+        workspace.Stop();
+        Assert.False(workspace.IsVehicleConnected);
+    });
+
+    [Fact]
     public Task Panes_can_be_detached_and_brought_back() => Ui.Run(async (window, _, _) =>
     {
         await StartSimulation(window.Workspace);

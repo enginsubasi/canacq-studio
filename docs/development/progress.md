@@ -14,7 +14,8 @@ Development was started by the maintainer on 2026-12-25. This file lets work res
 - [x] Phase 1: MVP implemented, see [plan](plan-mvp.md). Open: the live network tests below
 - [x] Phase 2: measurement and analysis. Open: a check of MDF and BLF files with other tools
 - [x] Phase 3: stimulation and automation
-- [ ] Phase 4: diagnostics
+- [x] Phase 4: diagnostics, tested only against a simulated ECU. Writing UDS services are left for a decision by the maintainer
+- [ ] Phase 5: measurement and calibration
 
 ## Measured
 
@@ -31,8 +32,9 @@ Development was started by the maintainer on 2026-12-25. This file lets work res
 - One-hour MVP test on the live network
 - Open a recorded `.mf4` and `.blf` file in CANalyzer, asammdf, or MATLAB. The formats were tested only against our own reader and hand-built files; MATLAB did not start unattended
 - Decide whether detachable panes are enough or full docking (Dock.Avalonia) is wanted
+- OBD-2 test on a real vehicle
 - Review of the decisions in the [MVP design](../specs/2026-12-25-mvp-design.md)
 
 ## Next step
 
-Phase 4: ISO-TP, OBD-2 with a simulated ECU, trouble codes, UDS reading.
+Phase 5: A2L import, XCP on CAN with a simulated slave, then calibration.

@@ -4,6 +4,7 @@ using CanAcq.App.Services;
 using CanAcq.Core.Analysis;
 using CanAcq.Core.Databases;
 using CanAcq.Core.Device;
+using CanAcq.Core.Diagnostics;
 using CanAcq.Core.Projects;
 using CanAcq.Core.Protocol;
 using CanAcq.Core.Recording;
@@ -32,6 +33,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
     [
         new("sim", "Simulation, typical load", DemoTraffic.TypicalRate),
         new("sim-full", "Simulation, 21,000 frames/s", 21_000),
+        new("sim-obd", "Simulation, OBD-2 vehicle", 400),
     ];
 
     private readonly IDialogs _dialogs;
@@ -160,7 +162,9 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
         if (!await ConfirmDiscardAsync()) return;
 
         var port = SelectedPort!;
-        IByteLink link = port.IsSimulated ? DemoTraffic.CreateLink(port.SimulatedRate) : new SerialLink(port.Name, BaudRate);
+        IByteLink link = !port.IsSimulated ? new SerialLink(port.Name, BaudRate)
+            : port.Name == "sim-obd" ? CreateObdSimulation(port.SimulatedRate)
+            : DemoTraffic.CreateLink(port.SimulatedRate);
         var bitsPerSecond = config.BitRate.BitsPerSecond();
         var echoes = config.Mode is CanMode.Loopback or CanMode.LoopbackSilent;
         Dataset? data = null;
@@ -194,6 +198,12 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
             ShowInfo("Simulated traffic. Load samples/EV_sample.dbc to decode it.");
     }
 
+    private static SimulatedLink CreateObdSimulation(double rate)
+    {
+        var ecu = new SimulatedEcu();
+        return new SimulatedLink(i => DemoTraffic.Generate(i, i / rate), rate) { Respond = ecu.Receive };
+    }
+
     public void Stop()
     {
         if (_measurement is not { } measurement) return;
@@ -216,6 +226,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
         StopReplay();
         StopScript();
         StopReplies();
+        DisconnectVehicle();
         IsRunning = false;
         // Only now is the last frame stored, so the recording is complete.
         StopRecording();
@@ -773,6 +784,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
         if (_recorder is TriggeredRecorder triggered) TriggerEvents = triggered.Events;
         RefreshReplay();
         RefreshAutomation();
+        RefreshDiagnostics();
         foreach (var signal in Signals) signal.Refresh();
         foreach (var row in TransmitRows) row.Refresh();
     }
