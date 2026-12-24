@@ -26,6 +26,7 @@ public partial class MainWindow : Window
         Workspace = workspace ?? new WorkspaceViewModel(new WindowDialogs(this));
         DataContext = Workspace;
         Plot.Model = Workspace.Plot;
+        Analyze.Attach(Workspace);
         Plot.Changed += UpdateCursorText;
         TraceTable.SignalActivated += (message, signal) => Workspace.AddSignal(message.Name, signal.Name);
         Workspace.Refreshed += RefreshViews;
@@ -33,6 +34,11 @@ public partial class MainWindow : Window
         Workspace.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(WorkspaceViewModel.MessageIsError)) UpdateMessageColor();
+            if (e.PropertyName == nameof(WorkspaceViewModel.IsChronological))
+            {
+                if (Workspace.IsChronological) TraceTable.Following = true;
+                else TraceTable.ScrollTo(0);
+            }
             if (e.PropertyName == nameof(WorkspaceViewModel.ProjectPath) && Workspace.ProjectPath is { } path)
             {
                 _settings = _settings.WithRecent(path);
@@ -81,6 +87,7 @@ public partial class MainWindow : Window
 
     private void RefreshViews()
     {
+        if (!TraceTable.IsEffectivelyVisible) return;
         TraceTable.RefreshRows();
         StatisticsTable.Show(Workspace.Statistics?.Messages ?? [], Workspace.Databases);
         Plot.Show([.. Workspace.Signals.Where(s => s.Plotted)]);
@@ -99,6 +106,12 @@ public partial class MainWindow : Window
         RemoveDatabaseMenu.IsEnabled = Workspace.LoadedDatabases.Count > 0;
         TraceTable.Following = true;
         UpdateCursorText();
+    }
+
+    private void OnTabChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        // Selections inside the tabs also arrive here.
+        if (ReferenceEquals(e.Source, Tabs)) Dispatcher.UIThread.Post(Analyze.RefreshAll);
     }
 
     // Trace

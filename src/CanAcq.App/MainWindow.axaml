@@ -2,7 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:c="using:CanAcq.App.Controls"
         xmlns:vm="using:CanAcq.App.ViewModels"
-        xmlns:db="using:CanAcq.Core.Databases"
+        xmlns:v="using:CanAcq.App.Views"
         x:Class="CanAcq.App.MainWindow"
         x:DataType="vm:WorkspaceViewModel"
         Title="{Binding Title}" Width="1440" Height="900" MinWidth="900" MinHeight="560">
@@ -22,8 +22,16 @@
             <MenuItem Header="Save _measurement..." Command="{Binding SaveMeasurementCommand}" />
             <MenuItem Header="Export _frames as CSV..." Command="{Binding ExportFramesCommand}" />
             <MenuItem Header="Export s_ignals as CSV..." Command="{Binding ExportSignalsCommand}" />
+            <MenuItem Header="Export s_tatistics as CSV..." Command="{Binding ExportStatisticsCommand}" />
             <Separator />
             <MenuItem Header="E_xit" Click="OnExit" />
+          </MenuItem>
+          <MenuItem Header="_Measurement">
+            <MenuItem Header="_Start or stop" Command="{Binding StartStopCommand}" />
+            <MenuItem Header="_Record" Command="{Binding ToggleRecordingCommand}" IsEnabled="{Binding IsRunning}" />
+            <MenuItem Header="Record on _trigger..." Command="{Binding RecordOnTriggerCommand}" IsEnabled="{Binding IsRunning}" />
+            <Separator />
+            <MenuItem Header="_Edit triggers..." Command="{Binding EditTriggersCommand}" />
           </MenuItem>
           <MenuItem Header="_Database">
             <MenuItem Header="_Add DBC database..." Command="{Binding AddDatabaseCommand}" />
@@ -64,7 +72,7 @@
           </Button>
           <Button Classes="primary" Content="Start" Command="{Binding StartStopCommand}" IsVisible="{Binding IsStopped}" HotKey="F5" MinWidth="70" HorizontalContentAlignment="Center" ToolTip.Tip="Start the measurement (F5)" />
           <Button Classes="stop" Content="Stop" Command="{Binding StartStopCommand}" IsVisible="{Binding IsRunning}" HotKey="Shift+F5" MinWidth="70" HorizontalContentAlignment="Center" ToolTip.Tip="Stop the measurement (Shift+F5)" />
-          <Button Command="{Binding ToggleRecordingCommand}" IsEnabled="{Binding IsRunning}" ToolTip.Tip="Write this measurement to an ASC file, including the part before now">
+          <Button Command="{Binding ToggleRecordingCommand}" IsEnabled="{Binding IsRunning}" ToolTip.Tip="Write this measurement to a file, including the part before now">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <Ellipse Width="9" Height="9" Fill="{DynamicResource StudioDanger}" />
               <TextBlock Text="Record" IsVisible="{Binding !IsRecording}" />
@@ -121,6 +129,8 @@
     </Border>
 
     <!-- Panes -->
+    <TabControl x:Name="Tabs" Padding="0" SelectionChanged="OnTabChanged">
+    <TabItem Header="Measure">
     <Grid Margin="8" ColumnDefinitions="*,8,510">
       <Grid RowDefinitions="*,8,210">
         <Border Classes="pane">
@@ -137,6 +147,7 @@
                   <RadioButton Content="Fixed position" GroupName="TraceMode" IsChecked="{Binding !IsChronological, Mode=OneWay}" />
                   <ToggleButton Content="Follow" IsChecked="{Binding #TraceTable.Following}" ToolTip.Tip="Keep the newest frame in view" />
                   <ToggleButton Content="Pause view" IsChecked="{Binding IsPaused}" ToolTip.Tip="Freeze the display. Capturing continues." />
+                  <c:DetachButton Title="Trace" />
                 </WrapPanel>
               </DockPanel>
             </Border>
@@ -152,8 +163,16 @@
               <DockPanel>
                 <TextBlock Classes="title" Text="Transmit" />
                 <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
+                  <TextBlock Classes="muted" Text="{Binding ReplayText}" />
+                  <Button Command="{Binding ReplayCommand}" ToolTip.Tip="Send the frames of a recording with their original timing. The trace filter selects which.">
+                    <Panel>
+                      <TextBlock Text="Replay recording" IsVisible="{Binding !IsReplaying}" />
+                      <TextBlock Text="Stop replay" IsVisible="{Binding IsReplaying}" />
+                    </Panel>
+                  </Button>
                   <Button Content="Add message" Command="{Binding AddTransmitRowCommand}" />
                   <Button Content="Add from database" Command="{Binding AddTransmitFromDatabaseCommand}" />
+                  <c:DetachButton Title="Transmit" />
                 </StackPanel>
               </DockPanel>
             </Border>
@@ -213,6 +232,7 @@
                   <Button x:Name="LiveButton" Content="Live" Click="OnPlotLive" ToolTip.Tip="Follow the newest data" />
                   <Button Content="Fit" Click="OnPlotFit" ToolTip.Tip="Show the whole measurement (double click)" />
                   <Button Content="Clear cursors" Click="OnClearCursors" ToolTip.Tip="Click sets cursor 1, Shift+click sets cursor 2" />
+                  <c:DetachButton Title="Graphics" />
                 </StackPanel>
               </DockPanel>
             </Border>
@@ -228,7 +248,11 @@
             <Border DockPanel.Dock="Top" Classes="paneHeader">
               <DockPanel>
                 <TextBlock Classes="title" Text="Data" />
-                <Button HorizontalAlignment="Right" Content="Add signals" Command="{Binding AddSignalsCommand}" />
+                <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
+                  <Button Content="Add signals" Command="{Binding AddSignalsCommand}" />
+                  <Button Content="Add formula" Command="{Binding AddFormulaCommand}" />
+                  <c:DetachButton Title="Data" />
+                </StackPanel>
               </DockPanel>
             </Border>
             <Panel>
@@ -270,11 +294,21 @@
 
         <Border Grid.Row="4" Classes="pane">
           <DockPanel>
-            <Border DockPanel.Dock="Top" Classes="paneHeader"><TextBlock Classes="title" Text="Statistics" /></Border>
+            <Border DockPanel.Dock="Top" Classes="paneHeader">
+              <DockPanel>
+                <TextBlock Classes="title" Text="Statistics" />
+                <c:DetachButton Title="Statistics" HorizontalAlignment="Right" />
+              </DockPanel>
+            </Border>
             <c:StatisticsView x:Name="StatisticsTable" AutomationProperties.Name="Statistics" />
           </DockPanel>
         </Border>
       </Grid>
     </Grid>
+    </TabItem>
+    <TabItem Header="Analyze">
+      <v:AnalyzeView x:Name="Analyze" />
+    </TabItem>
+    </TabControl>
   </DockPanel>
 </Window>

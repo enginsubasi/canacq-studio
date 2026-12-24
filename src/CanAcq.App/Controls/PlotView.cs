@@ -113,7 +113,7 @@ public sealed class PlotView : Control
         if (_samples.Count == 0) return;
 
         var pen = new ImmutablePen((IImmutableBrush)Ink.Series(lane.ColorIndex), 1.8, null, PenLineCap.Round, PenLineJoin.Round);
-        var stepped = lane.Signal?.ValueNames.Count > 0;
+        var stepped = lane.IsStepped;
         var geometry = new StreamGeometry();
         using (var path = geometry.Open())
         {
@@ -154,7 +154,7 @@ public sealed class PlotView : Control
     /// <summary>The latest value, or the values at the cursors and their difference.</summary>
     public string LaneDetails(WatchedSignalViewModel lane)
     {
-        if (lane.Signal == null) return "not in the loaded databases";
+        if (!lane.IsAvailable) return lane.Problem;
         var unit = lane.Unit.Length > 0 ? " " + lane.Unit : "";
         var first = Model.Cursor1 is { } t1 ? lane.Series?.At(t1) : null;
         var second = Model.Cursor2 is { } t2 ? lane.Series?.At(t2) : null;
@@ -162,7 +162,7 @@ public sealed class PlotView : Control
         if (second == null) return $"1: {lane.Format(first.Value.Value)}{unit}";
         var difference = second.Value.Value - first.Value.Value;
         var sign = difference >= 0 ? "+" : "";
-        return $"1: {lane.Format(first.Value.Value)}   2: {lane.Format(second.Value.Value)}   difference {sign}{lane.Signal.Format(difference)}{unit}";
+        return $"1: {lane.Format(first.Value.Value)}   2: {lane.Format(second.Value.Value)}   difference {sign}{lane.FormatNumber(difference)}{unit}";
     }
 
     private void DrawCursor(DrawingContext context, long? time, string name)

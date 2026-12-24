@@ -12,7 +12,9 @@ An open-source CAN analyzer for the [Waveshare USB-CAN-A](https://www.waveshare.
 - DBC databases: Intel and Motorola byte order, signed, float, and multiplexed signals, value names
 - Live signal plots with zoom and two cursors
 - Rate, cycle time, and estimated bus load per message
-- Recording to ASC, opening ASC files, export to CSV
+- Recording and opening of ASAM MDF 4, Vector ASC, and Vector BLF files; export to CSV
+- Recording on trigger with time before and after the event; replay to the bus
+- Formulas over signals, scatter plot, histogram, and comparison of two recordings
 - Single and periodic transmission behind a separate transmit switch
 - Listens silently by default
 - Recovers measurements after a crash

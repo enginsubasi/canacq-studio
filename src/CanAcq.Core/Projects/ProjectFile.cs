@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using CanAcq.Core.Protocol;
+using CanAcq.Core.Recording;
 
 namespace CanAcq.Core.Projects;
 
@@ -27,8 +28,11 @@ public sealed record TransmitEntry
     public bool Active { get; init; }
 }
 
+/// <summary>A signal of a message, or a formula when <see cref="Formula"/> is set.</summary>
 public sealed record WatchedSignal
 {
+    public string Formula { get; init; } = "";
+    public string Unit { get; init; } = "";
     public string Message { get; init; } = "";
     public string Signal { get; init; } = "";
     public bool Plotted { get; init; } = true;
@@ -56,6 +60,7 @@ public sealed record ProjectFile
     public IReadOnlyList<TransmitEntry> Transmit { get; init; } = [];
     public IReadOnlyList<WatchedSignal> Signals { get; init; } = [];
     public string TraceFilter { get; init; } = "";
+    public IReadOnlyList<TriggerDefinition> Triggers { get; init; } = [];
 
     public void Save(string path)
     {

@@ -57,13 +57,35 @@ The application leaves at least 0.6 ms between frames, because the adapter silen
 
 ## Recording and files
 
-- **Record** writes to an ASC file while measuring and includes everything since the start.
+- **Record** writes to a file while measuring and includes everything since the start.
 - **File > Save measurement** saves a measurement afterwards.
-- ASC files open in CANalyzer and many other tools, and can be opened here again.
+- The file name decides the format: `.mf4` (ASAM MDF 4, default), `.asc` (Vector text), or `.blf` (Vector binary). All can be opened again.
+- An MDF or BLF file is complete only after the recording ends. After a crash, recover the measurement instead.
 - CSV exports use a decimal point and commas in every region.
 - A project (`.canacq`) stores the connection, databases, signals, filter, and transmit list as readable text.
 
 After a crash, the application offers to recover the interrupted measurement.
+
+### Recording on trigger
+
+**Measurement > Record on trigger** saves only the time around events. A trigger fires when a condition such as `MotorTorque > 200 && VehicleSpeed < 10` becomes true, when a frame arrives, or when a message stays away too long. Overlapping sections are joined.
+
+### Replay
+
+**Replay recording** in the Transmit pane sends a recording to the adapter with its original timing. The trace filter selects which frames are sent. Dense recordings fall behind, because the adapter accepts only about 1,600 frames per second.
+
+## Analyze
+
+![Analyze tab](../images/analyze.png)
+
+- **Overview** shows the bus load of the whole measurement and marks trigger events. Click to move the visible range.
+- **Add formula** computes a value from signals, for example `MotorTorque * MotorSpeed * 2 * pi / 60000`. Write `Message.Signal` if a name is not unique.
+- **Scatter plot** and **Histogram** use the signals of the Data pane and the cycle times of all messages. Point at a mark to read it.
+- **Compare** opens a second recording next to the current data. Tinted rows differ by more than 10% in cycle time or exist only once.
+
+## Panes
+
+**Detach** shows a pane in its own window, for example on a second screen. Closing that window brings it back.
 
 ## Status bar
 

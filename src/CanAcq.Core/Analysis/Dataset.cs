@@ -16,6 +16,7 @@ public sealed class Dataset : IDisposable
     private readonly string _folder;
     private readonly string _baseName;
     private readonly Dictionary<(uint Key, string Signal), SignalSampler> _samplers = [];
+    private readonly Dictionary<string, ExpressionSampler> _expressions = [];
     private int _indexNumber;
 
     private Dataset(string folder, string baseName, PagedStore<CanFrame> frames, Metadata metadata, bool sentFramesUseBus)
@@ -121,10 +122,30 @@ public sealed class Dataset : IDisposable
         if (_samplers.Remove((message.Key, signal.Name), out var sampler)) sampler.Dispose();
     }
 
+    /// <summary>Returns the values of a formula, computed from the first frame on.</summary>
+    public ExpressionSampler Watch(Expression expression)
+    {
+        if (_expressions.TryGetValue(expression.Text, out var existing))
+        {
+            if (existing.Expression.Inputs.SequenceEqual(expression.Inputs)) return existing;
+            existing.Dispose();
+        }
+        var sampler = new ExpressionSampler(Frames, expression);
+        sampler.Start();
+        return _expressions[expression.Text] = sampler;
+    }
+
+    public void Unwatch(Expression expression)
+    {
+        if (_expressions.Remove(expression.Text, out var sampler)) sampler.Dispose();
+    }
+
     public void Dispose()
     {
         foreach (var sampler in _samplers.Values) sampler.Dispose();
         _samplers.Clear();
+        foreach (var sampler in _expressions.Values) sampler.Dispose();
+        _expressions.Clear();
         FilterIndex?.Dispose();
         Statistics.Dispose();
         Frames.Dispose();

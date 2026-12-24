@@ -1,65 +1,86 @@
 using System.Globalization;
 using CanAcq.Core.Analysis;
 using CanAcq.Core.Databases;
+using CanAcq.Core.Projects;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CanAcq.App.ViewModels;
 
-/// <summary>A signal chosen for the data and graphics panes. It stays listed when its database is missing.</summary>
-public sealed partial class WatchedSignalViewModel(string messageName, string signalName, int colorIndex) : ObservableObject
+/// <summary>A signal or formula chosen for the data and graphics panes. It stays listed when its database is missing.</summary>
+public sealed partial class WatchedSignalViewModel(WatchedSignal definition, int colorIndex) : ObservableObject
 {
-    public string MessageName { get; } = messageName;
-    public string SignalName { get; } = signalName;
+    public WatchedSignal Definition { get; } = definition;
+    public string MessageName => Definition.Message;
+    public string SignalName => Definition.Signal;
+    public bool IsFormula => Definition.Formula.Length > 0;
     public int ColorIndex { get; } = colorIndex;
     public string ColorKey => "StudioSeries" + (ColorIndex % 8 + 1);
 
     public MessageDefinition? Message { get; private set; }
     public SignalDefinition? Signal { get; private set; }
-    public SignalSampler? Sampler { get; private set; }
+    public Expression? Expression { get; private set; }
+    public SeriesSampler? Sampler { get; private set; }
     public SignalSeries? Series => Sampler?.Series;
-    public string Unit => Signal?.Unit ?? "";
-    public string ToolTip => Signal == null
-        ? $"{MessageName} is not in the loaded databases."
-        : string.Join("\n", new[] { $"{MessageName}.{SignalName}", Signal.Comment }.Where(s => s.Length > 0));
+    public string Problem { get; private set; } = "";
+    public bool IsAvailable => Problem.Length == 0;
+    public string Unit => IsFormula ? Definition.Unit : Signal?.Unit ?? "";
+    public bool IsStepped => Signal?.ValueNames.Count > 0;
 
-    [ObservableProperty] private bool _plotted = true;
+    public string ToolTip => Problem.Length > 0 ? Problem
+        : IsFormula ? Definition.Formula
+        : string.Join("\n", new[] { $"{MessageName}.{SignalName}", Signal!.Comment }.Where(s => s.Length > 0));
+
+    [ObservableProperty] private bool _plotted = definition.Plotted;
     [ObservableProperty] private string _valueText = "";
     [ObservableProperty] private string _minimumText = "";
     [ObservableProperty] private string _maximumText = "";
 
-    /// <summary>Connects to the current database and data.</summary>
+    /// <summary>Connects to the current databases and data.</summary>
     public void Bind(DatabaseSet databases, Dataset? data)
     {
-        var found = databases.FindSignal(MessageName, SignalName);
-        Message = found?.Message;
-        Signal = found?.Signal;
-        Sampler = data != null && found is var (message, signal) ? data.Watch(message, signal) : null;
+        (Message, Signal, Expression, Sampler, Problem) = (null, null, null, null, "");
+        if (IsFormula)
+        {
+            try
+            {
+                Expression = Expression.Parse(Definition.Formula, databases);
+                Sampler = data?.Watch(Expression);
+            }
+            catch (ExpressionException e) { Problem = e.Message; }
+        }
+        else if (databases.FindSignal(MessageName, SignalName) is var (message, signal))
+        {
+            (Message, Signal) = (message, signal);
+            Sampler = data?.Watch(message, signal);
+        }
+        else Problem = $"{MessageName}.{SignalName} is not in the loaded databases.";
         OnPropertyChanged(nameof(Unit));
         OnPropertyChanged(nameof(ToolTip));
         Refresh();
     }
 
+    public void Unbind(Dataset? data)
+    {
+        if (Expression != null) data?.Unwatch(Expression);
+        else if (Message != null && Signal != null) data?.Unwatch(Message, Signal);
+        Sampler = null;
+    }
+
     public void Refresh()
     {
-        if (Signal == null)
+        if (!IsAvailable || Series?.Last is not { } last)
         {
-            ValueText = "not found";
+            ValueText = IsAvailable ? "" : "not found";
             MinimumText = MaximumText = "";
             return;
         }
-        if (Series?.Last is not { } last)
-        {
-            ValueText = MinimumText = MaximumText = "";
-            return;
-        }
         ValueText = Format(last.Value);
-        MinimumText = Signal.Format(Series.Minimum);
-        MaximumText = Signal.Format(Series.Maximum);
+        MinimumText = FormatNumber(Series.Minimum);
+        MaximumText = FormatNumber(Series.Maximum);
     }
 
-    public string Format(double physical)
-    {
-        if (Signal == null) return physical.ToString(CultureInfo.InvariantCulture);
-        return Signal.NameOf(Signal.ToRaw(physical)) ?? Signal.Format(physical);
-    }
+    /// <summary>Shows the name of a value if the database defines one.</summary>
+    public string Format(double physical) => Signal?.NameOf(Signal.ToRaw(physical)) ?? FormatNumber(physical);
+
+    public string FormatNumber(double value) => Signal?.Format(value) ?? value.ToString("G5", CultureInfo.InvariantCulture);
 }

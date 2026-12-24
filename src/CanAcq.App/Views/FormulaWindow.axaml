@@ -1,0 +1,20 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="CanAcq.App.Views.FormulaWindow" Title="Add formula" Width="560" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+  <StackPanel Margin="20" Spacing="12">
+    <Grid ColumnDefinitions="90,*,60,100" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="10">
+      <TextBlock Text="Name" VerticalAlignment="Center" />
+      <TextBox x:Name="NameBox" Grid.Column="1" PlaceholderText="MotorPower" />
+      <TextBlock Grid.Column="2" Text="Unit" VerticalAlignment="Center" />
+      <TextBox x:Name="UnitBox" Grid.Column="3" PlaceholderText="kW" />
+      <TextBlock Grid.Row="1" Text="Formula" VerticalAlignment="Center" />
+      <TextBox x:Name="FormulaBox" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Classes="mono" PlaceholderText="MotorTorque * MotorSpeed * 2 * pi / 60000" />
+    </Grid>
+    <TextBlock x:Name="Problem" Foreground="{DynamicResource StudioDanger}" TextWrapping="Wrap" MinHeight="18" />
+    <TextBlock x:Name="Help" Classes="muted" TextWrapping="Wrap" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button x:Name="Accept" Classes="primary" Content="Add" IsDefault="True" Click="OnAccept" MinWidth="80" HorizontalContentAlignment="Center" />
+      <Button Content="Cancel" IsCancel="True" Click="OnCancel" MinWidth="80" HorizontalContentAlignment="Center" />
+    </StackPanel>
+  </StackPanel>
+</Window>

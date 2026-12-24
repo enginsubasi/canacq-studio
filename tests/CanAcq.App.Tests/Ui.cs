@@ -1,10 +1,13 @@
 using System.Diagnostics;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Threading;
 using CanAcq.App.Services;
 using CanAcq.App.ViewModels;
 using CanAcq.Core.Databases;
+using CanAcq.Core.Projects;
+using CanAcq.Core.Recording;
 
 [assembly: CollectionBehavior(DisableTestParallelization = true)]
 
@@ -40,6 +43,13 @@ public sealed class FakeDialogs : IDialogs
         Task.FromResult<IReadOnlyList<(MessageDefinition Message, SignalDefinition Signal)>>(Signals(databases));
 
     public Task<IReadOnlyList<MessageDefinition>> PickMessagesAsync(DatabaseSet databases) => Task.FromResult(Messages(databases));
+
+    public WatchedSignal? Formula { get; set; }
+    public IReadOnlyList<TriggerDefinition>? Triggers { get; set; }
+    public Task<WatchedSignal?> EditFormulaAsync(DatabaseSet databases) => Task.FromResult(Formula);
+
+    public Task<IReadOnlyList<TriggerDefinition>?> EditTriggersAsync(IReadOnlyList<TriggerDefinition> triggers, DatabaseSet databases) =>
+        Task.FromResult(Triggers);
 }
 
 /// <summary>Runs a test inside a headless application with real rendering.</summary>
@@ -90,6 +100,11 @@ public static class Ui
     {
         window.Workspace.Tick(force: true);
         Render();
+        Save(window, name);
+    }
+
+    public static void Save(Window window, string name)
+    {
         using var frame = window.CaptureRenderedFrame();
         Assert.NotNull(frame);
         if (Environment.GetEnvironmentVariable("CANACQ_SCREENSHOTS") is { Length: > 0 } folder)

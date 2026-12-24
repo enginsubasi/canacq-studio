@@ -2,9 +2,11 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 using CanAcq.App.ViewModels;
 using CanAcq.Core.Projects;
 using CanAcq.Core.Protocol;
+using CanAcq.Core.Recording;
 
 namespace CanAcq.App.Tests;
 
@@ -233,6 +235,112 @@ public class WindowTests
         window.MouseUp(center + new Point(30, 0), MouseButton.Left, RawInputModifiers.Shift);
         Assert.True(workspace.Plot.Cursor2 > workspace.Plot.Cursor1);
         Ui.Capture(window, "cursors");
+    });
+
+    private static void OpenAnalyze(MainWindow window)
+    {
+        window.FindControl<TabControl>("Tabs")!.SelectedIndex = 1;
+        Ui.Render();
+        window.FindControl<Views.AnalyzeView>("Analyze")!.RefreshAll();
+    }
+
+    [Fact]
+    public Task Analysis_shows_triggers_formulas_and_a_comparison() => Ui.Run(async (window, dialogs, folder) =>
+    {
+        var workspace = window.Workspace;
+        AddSampleSignals(workspace);
+        dialogs.Formula = new WatchedSignal { Signal = "MotorPower", Formula = "MotorTorque * MotorSpeed * 2 * pi / 60000", Unit = "kW" };
+        await workspace.AddFormulaAsync();
+        Assert.True(workspace.Signals[4].IsAvailable, workspace.Signals[4].Problem);
+
+        await StartSimulation(workspace);
+        dialogs.Triggers = [new TriggerDefinition { Text = "MotorTorque > 60", BeforeMs = 200, AfterMs = 300 }];
+        dialogs.Files.Enqueue(Path.Combine(folder, "events.mf4"));
+        await workspace.RecordOnTriggerAsync();
+        Assert.True(workspace.IsRecording, workspace.Message);
+        await Task.Delay(3200);
+        dialogs.Files.Enqueue(Path.Combine(folder, "all.mf4"));
+        workspace.Stop();
+        await workspace.SaveMeasurementAsync();
+        var trigger = Assert.Single(workspace.TriggerEvents);
+        Assert.NotEqual("", workspace.Signals[4].ValueText);
+
+        dialogs.Files.Enqueue(Path.Combine(folder, "events.mf4"));
+        await workspace.OpenComparisonAsync();
+        Assert.NotNull(workspace.Comparison);
+        Assert.InRange(workspace.Comparison.Frames.Count, 1200, 1500);
+        Assert.InRange(workspace.Comparison.Frames[0].TimeNs, trigger.TimeNs - 200_000_000, trigger.TimeNs - 190_000_000);
+        OpenAnalyze(window);
+        await Task.Delay(200);
+        workspace.Plot.Fit();
+        workspace.Plot.Cursor1 = 1_000_000_000;
+        workspace.Plot.Cursor2 = 2_500_000_000;
+        OpenAnalyze(window);
+        await Task.Delay(200);
+        Ui.Capture(window, "analyze");
+        Assert.Contains(workspace.CompareRows(), r => r.Cells[0] == "MotorTorque max");
+    });
+
+    [Fact]
+    public Task Replay_sends_a_recording_only_with_the_switch_on() => Ui.Run(async (window, dialogs, folder) =>
+    {
+        var workspace = window.Workspace;
+        var file = Path.Combine(folder, "short.blf");
+        using (var writer = new BlfWriter(file, DateTime.Now))
+            writer.Write([.. Enumerable.Range(0, 50).Select(i => Core.CanFrame.Create(0x55, [(byte)i], timeNs: i * 5_000_000L))]);
+        workspace.SelectedPort = workspace.Ports.First(p => p.Name == "sim");
+        workspace.SelectedMode = workspace.Modes.First(m => m.Value == CanMode.LoopbackSilent);
+        await workspace.StartAsync();
+        await workspace.ReplayAsync();
+        Assert.False(workspace.IsReplaying);
+        workspace.TransmitEnabled = true;
+        dialogs.Files.Enqueue(file);
+        await workspace.ReplayAsync();
+        Assert.True(workspace.IsReplaying, workspace.Message);
+        await Ui.WaitFor(() => { workspace.Tick(force: true); return !workspace.IsReplaying; }, "the replay");
+        Assert.Contains("50 frames", workspace.Message);
+    });
+
+    [Fact]
+    public Task Panes_can_be_detached_and_brought_back() => Ui.Run(async (window, _, _) =>
+    {
+        await StartSimulation(window.Workspace);
+        var trace = window.FindControl<Controls.TraceView>("TraceTable")!;
+        var button = window.GetVisualDescendants().OfType<Controls.DetachButton>().First(b => b.Title == "Trace");
+        var click = typeof(Button).GetMethod("OnClick", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        click.Invoke(button, null);
+        await Task.Delay(300);
+        var own = Assert.IsType<Window>(TopLevel.GetTopLevel(trace));
+        Assert.NotSame(window, own);
+        window.Workspace.Tick(force: true);
+        Ui.Save(own, "detached");
+        Assert.True(trace.Following);
+        own.Close();
+        Assert.Same(window, TopLevel.GetTopLevel(trace));
+        Ui.Capture(window, "attached");
+    });
+
+    [Fact]
+    public Task Dialog_windows_open_and_check_input() => Ui.Run((window, _, _) =>
+    {
+        window.Workspace.AddDatabase(Ui.SamplePath);
+        var databases = window.Workspace.Databases;
+        foreach (var dialog in new Window[]
+        {
+            new Views.FormulaWindow(databases), new Views.TriggerWindow([], databases),
+            new Views.PickerWindow("Add signals", [new Views.PickerEntry("A", "b", "", 1)]),
+        })
+        {
+            dialog.Show();
+            Ui.Render();
+            Ui.Save(dialog, dialog.GetType().Name);
+            dialog.Close();
+        }
+        var row = new TriggerRowViewModel(new TriggerDefinition { Text = "MotorTorque > 5" }, databases);
+        Assert.True(row.IsValid);
+        row.Text = "MotorTorque >";
+        Assert.False(row.IsValid);
+        return Task.CompletedTask;
     });
 
     [Theory]

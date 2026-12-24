@@ -1,0 +1,41 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:CanAcq.App.ViewModels"
+        x:Class="CanAcq.App.Views.TriggerWindow" Title="Recording triggers" Width="860" Height="420" MinWidth="760" MinHeight="280"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+  <DockPanel Margin="16">
+    <TextBlock DockPanel.Dock="Top" Classes="muted" TextWrapping="Wrap" Margin="0,0,0,10"
+               Text="Recording on trigger saves only the time around events. Overlapping sections are joined." />
+    <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+        <Button Classes="primary" Content="OK" IsDefault="True" Click="OnAccept" MinWidth="80" HorizontalContentAlignment="Center" />
+        <Button Content="Cancel" IsCancel="True" Click="OnCancel" MinWidth="80" HorizontalContentAlignment="Center" />
+      </StackPanel>
+      <Button HorizontalAlignment="Left" Content="Add trigger" Click="OnAdd" />
+    </DockPanel>
+    <ScrollViewer>
+      <ItemsControl x:Name="Rows">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:TriggerRowViewModel">
+            <Border BorderBrush="{DynamicResource StudioLine}" BorderThickness="0,0,0,1" Padding="0,8">
+              <StackPanel Spacing="4">
+                <Grid ColumnDefinitions="200,*,Auto" ColumnSpacing="8">
+                  <ComboBox ItemsSource="{Binding Kinds}" SelectedItem="{Binding Kind}" HorizontalAlignment="Stretch" AutomationProperties.Name="Trigger type" />
+                  <TextBox Grid.Column="1" Classes="mono" Text="{Binding Text}" PlaceholderText="{Binding Hint}" AutomationProperties.Name="Trigger condition" />
+                  <Button Grid.Column="2" Content="Remove" Click="OnRemove" />
+                </Grid>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <TextBlock Classes="muted" Text="Before (ms)" />
+                  <TextBox Classes="mono" Width="80" Text="{Binding BeforeText}" AutomationProperties.Name="Time before in milliseconds" />
+                  <TextBlock Classes="muted" Text="After (ms)" />
+                  <TextBox Classes="mono" Width="80" Text="{Binding AfterText}" AutomationProperties.Name="Time after in milliseconds" />
+                  <TextBlock Classes="muted" Text="Longest gap (ms)" IsVisible="{Binding HasLimit}" />
+                  <TextBox Classes="mono" Width="80" Text="{Binding LimitText}" IsVisible="{Binding HasLimit}" AutomationProperties.Name="Longest gap in milliseconds" />
+                  <TextBlock Foreground="{DynamicResource StudioDanger}" Text="{Binding Problem}" VerticalAlignment="Center" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </DockPanel>
+</Window>

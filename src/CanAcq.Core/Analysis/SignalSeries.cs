@@ -19,6 +19,7 @@ public sealed class SignalSeries(int capacity = 1 << 19)
     public long Total { get; private set; }
     public double Minimum { get; private set; } = double.PositiveInfinity;
     public double Maximum { get; private set; } = double.NegativeInfinity;
+    public double Mean { get; private set; }
 
     /// <summary>True once old samples were merged.</summary>
     public bool IsReduced { get; private set; }
@@ -46,6 +47,7 @@ public sealed class SignalSeries(int capacity = 1 << 19)
             _last = new Sample(timeNs, value);
             _samples[_count++] = _last;
             Total++;
+            Mean += (value - Mean) / Total;
             Minimum = Math.Min(Minimum, value);
             Maximum = Math.Max(Maximum, value);
         }
@@ -130,18 +132,37 @@ public sealed class SignalSeries(int capacity = 1 << 19)
     }
 }
 
-/// <summary>Fills a series with every value of one signal.</summary>
+/// <summary>Fills a series from frames.</summary>
+public abstract class SeriesSampler(PagedStore<CanFrame> frames) : FrameFollower(frames)
+{
+    public SignalSeries Series { get; } = new();
+}
+
+/// <summary>Collects every value of one signal.</summary>
 public sealed class SignalSampler(PagedStore<CanFrame> frames, MessageDefinition message, SignalDefinition signal)
-    : FrameFollower(frames)
+    : SeriesSampler(frames)
 {
     public MessageDefinition Message { get; } = message;
     public SignalDefinition Signal { get; } = signal;
-    public SignalSeries Series { get; } = new();
 
     protected override void Process(ReadOnlySpan<CanFrame> frames)
     {
         foreach (ref readonly var frame in frames)
             if (frame.Key == Message.Key && Message.TryDecode(frame, Signal, out var value))
                 Series.Add(frame.TimeNs, value.Physical);
+    }
+}
+
+/// <summary>Computes an expression whenever one of its inputs arrives.</summary>
+public sealed class ExpressionSampler(PagedStore<CanFrame> frames, Expression expression) : SeriesSampler(frames)
+{
+    private readonly ExpressionState _state = new(expression);
+
+    public Expression Expression { get; } = expression;
+
+    protected override void Process(ReadOnlySpan<CanFrame> frames)
+    {
+        foreach (ref readonly var frame in frames)
+            if (_state.Update(frame, out var result)) Series.Add(frame.TimeNs, result);
     }
 }

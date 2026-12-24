@@ -64,6 +64,7 @@ public sealed class BusStatistics(
     private SecondCounter _allBits;
     private long _total;
     private double _peakLoad;
+    private readonly List<double> _loadHistory = [];
 
     public BusSnapshot Snapshot(long nowNs)
     {
@@ -90,8 +91,14 @@ public sealed class BusStatistics(
             foreach (ref readonly var frame in frames)
             {
                 if (frame.IsError) continue;
-                if (frame.TimeNs / SecondNs != LastSecond) _peakLoad = Math.Max(_peakLoad, Load(frame.TimeNs));
-                LastSecond = frame.TimeNs / SecondNs;
+                var second = frame.TimeNs / SecondNs;
+                if (second != _lastSecond)
+                {
+                    var load = Load(frame.TimeNs);
+                    _peakLoad = Math.Max(_peakLoad, load);
+                    AddHistory(second, load);
+                    _lastSecond = second;
+                }
                 _total++;
                 // In loopback modes the echo already represents the sent frame.
                 if (sentFramesUseBus || !frame.IsTransmitted)
@@ -123,7 +130,21 @@ public sealed class BusStatistics(
     /// <summary>Limits memory when a bus carries random extended IDs.</summary>
     public const int MaxMessages = 20_000;
 
-    private long LastSecond { get; set; }
+    private long _lastSecond;
+
+    /// <summary>Bus load of every full second since the start.</summary>
+    public double[] LoadHistory
+    {
+        get { lock (_gate) return [.. _loadHistory]; }
+    }
+
+    private void AddHistory(long second, double load)
+    {
+        // Long pauses would only add zeros, so their number is limited.
+        const int maximum = 1_000_000;
+        while (_loadHistory.Count < second - 1 && _loadHistory.Count < maximum) _loadHistory.Add(0);
+        if (_loadHistory.Count < maximum) _loadHistory.Add(load);
+    }
 
     private double Load(long nowNs) => (double)_allBits.Previous(nowNs) / bitsPerSecond;
 }

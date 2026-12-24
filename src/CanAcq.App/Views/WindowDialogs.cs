@@ -4,6 +4,8 @@ using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using CanAcq.App.Services;
 using CanAcq.Core.Databases;
+using CanAcq.Core.Projects;
+using CanAcq.Core.Recording;
 
 namespace CanAcq.App.Views;
 
@@ -69,6 +71,11 @@ public sealed class WindowDialogs(Window owner) : IDialogs
         var picked = await new PickerWindow("Add messages", entries).ShowDialog<IReadOnlyList<object>?>(owner);
         return [.. (picked ?? []).Cast<MessageDefinition>()];
     }
+
+    public Task<WatchedSignal?> EditFormulaAsync(DatabaseSet databases) => new FormulaWindow(databases).ShowDialog<WatchedSignal?>(owner);
+
+    public Task<IReadOnlyList<TriggerDefinition>?> EditTriggersAsync(IReadOnlyList<TriggerDefinition> triggers, DatabaseSet databases) =>
+        new TriggerWindow(triggers, databases).ShowDialog<IReadOnlyList<TriggerDefinition>?>(owner);
 
     private static FilePickerFileType[] Convert(FileKind[] kinds) =>
         [.. kinds.Select(k => new FilePickerFileType(k.Name) { Patterns = k.Patterns })];

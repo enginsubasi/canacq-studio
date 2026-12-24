@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Runtime.InteropServices;
 using CanAcq.Core.Device;
 
 namespace CanAcq.Core.Transmit;
@@ -36,7 +35,7 @@ public sealed class TransmitItem
 /// Sends periodic and manual frames from one thread. Frames are spaced evenly because the adapter
 /// silently drops frames that arrive in groups; see docs/device/protocol.md.
 /// </summary>
-public sealed partial class TransmitScheduler : IDisposable
+public sealed class TransmitScheduler : IDisposable
 {
     public static readonly TimeSpan MinimumGap = TimeSpan.FromMicroseconds(600);
 
@@ -88,9 +87,7 @@ public sealed partial class TransmitScheduler : IDisposable
 
     private void Run()
     {
-        var gap = (long)(MinimumGap.TotalSeconds * Stopwatch.Frequency);
-        using var resolution = new TimerResolution();
-        var earliest = 0L;
+        using var pacer = new Pacer();
         while (!_stopping)
         {
             if (!_measurement.TransmitEnabled)
@@ -107,11 +104,10 @@ public sealed partial class TransmitScheduler : IDisposable
             var (next, frame, due) = TakeNext(Stopwatch.GetTimestamp());
             if (frame is null)
             {
-                WaitUntil(Math.Min(due, Stopwatch.GetTimestamp() + Stopwatch.Frequency / 200));
+                Pacer.WaitUntil(Math.Min(due, Stopwatch.GetTimestamp() + Stopwatch.Frequency / 200));
                 continue;
             }
-            WaitUntil(earliest);
-            earliest = Stopwatch.GetTimestamp() + gap;
+            pacer.WaitForSlot(due);
             try
             {
                 _measurement.Send(frame.Value);
@@ -155,36 +151,5 @@ public sealed partial class TransmitScheduler : IDisposable
             }
             return (next, next.Content?.Invoke(next) ?? next.Frame, now);
         }
-    }
-
-    private static void WaitUntil(long ticks)
-    {
-        while (true)
-        {
-            var remainingMs = (ticks - Stopwatch.GetTimestamp()) * 1000.0 / Stopwatch.Frequency;
-            if (remainingMs <= 0) return;
-            if (remainingMs > 2.5) Thread.Sleep((int)(remainingMs - 2));
-            else Thread.SpinWait(50);
-        }
-    }
-
-    /// <summary>Windows sleeps in steps of about 15 ms unless a finer resolution is requested.</summary>
-    private sealed partial class TimerResolution : IDisposable
-    {
-        public TimerResolution()
-        {
-            if (OperatingSystem.IsWindows()) _ = TimeBeginPeriod(1);
-        }
-
-        public void Dispose()
-        {
-            if (OperatingSystem.IsWindows()) _ = TimeEndPeriod(1);
-        }
-
-        [LibraryImport("winmm.dll", EntryPoint = "timeBeginPeriod")]
-        private static partial uint TimeBeginPeriod(uint milliseconds);
-
-        [LibraryImport("winmm.dll", EntryPoint = "timeEndPeriod")]
-        private static partial uint TimeEndPeriod(uint milliseconds);
     }
 }

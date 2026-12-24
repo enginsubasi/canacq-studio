@@ -1,11 +1,18 @@
 using CanAcq.Core.Databases;
+using CanAcq.Core.Projects;
+using CanAcq.Core.Recording;
 
 namespace CanAcq.App.Services;
 
 public sealed record FileKind(string Name, params string[] Patterns)
 {
     public static readonly FileKind Dbc = new("CAN database", "*.dbc");
-    public static readonly FileKind Asc = new("Vector ASCII log", "*.asc");
+
+    /// <summary>One entry per recording format, for choosing where to save.</summary>
+    public static readonly FileKind[] Recordings = [.. RecordingFormat.All.Select(f => new FileKind(f.Name, "*" + f.Extension))];
+
+    /// <summary>All recording formats at once, for opening.</summary>
+    public static readonly FileKind AnyRecording = new("CAN recordings", [.. RecordingFormat.All.Select(f => "*" + f.Extension)]);
     public static readonly FileKind Csv = new("Comma-separated values", "*.csv");
     public static readonly FileKind Project = new("CANAcq Studio project", "*.canacq");
 }
@@ -21,4 +28,10 @@ public interface IDialogs
 
     Task<IReadOnlyList<(MessageDefinition Message, SignalDefinition Signal)>> PickSignalsAsync(DatabaseSet databases);
     Task<IReadOnlyList<MessageDefinition>> PickMessagesAsync(DatabaseSet databases);
+
+    /// <summary>Asks for a formula. Returns null if cancelled.</summary>
+    Task<WatchedSignal?> EditFormulaAsync(DatabaseSet databases);
+
+    /// <summary>Lets the user edit the triggers. Returns null if cancelled.</summary>
+    Task<IReadOnlyList<TriggerDefinition>?> EditTriggersAsync(IReadOnlyList<TriggerDefinition> triggers, DatabaseSet databases);
 }

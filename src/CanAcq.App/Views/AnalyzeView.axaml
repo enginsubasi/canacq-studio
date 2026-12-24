@@ -1,0 +1,105 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:CanAcq.App.Controls"
+             xmlns:vm="using:CanAcq.App.ViewModels"
+             x:Class="CanAcq.App.Views.AnalyzeView" x:DataType="vm:WorkspaceViewModel">
+  <Grid RowDefinitions="110,8,3*,8,2*" Margin="8">
+    <Border Classes="pane">
+      <DockPanel>
+        <Border DockPanel.Dock="Top" Classes="paneHeader" MinHeight="30" Padding="10,2">
+          <DockPanel>
+            <TextBlock Classes="title" Text="Overview" />
+            <TextBlock x:Name="OverviewText" Classes="muted" HorizontalAlignment="Right" Text="Bus load over time. Click to move the visible range." />
+          </DockPanel>
+        </Border>
+        <c:OverviewView x:Name="Overview" Margin="6,4" AutomationProperties.Name="Overview" />
+      </DockPanel>
+    </Border>
+
+    <Grid Grid.Row="2" ColumnDefinitions="*,8,430">
+      <Border Classes="pane">
+        <DockPanel>
+          <Border DockPanel.Dock="Top" Classes="paneHeader">
+            <DockPanel>
+              <TextBlock Classes="title" Text="Graphics" />
+              <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
+                <Button Content="Add signals" Command="{Binding AddSignalsCommand}" />
+                <Button Content="Add formula" Command="{Binding AddFormulaCommand}" />
+                <Button Content="Live" Click="OnLive" />
+                <Button Content="Fit" Click="OnFit" />
+                <Button Content="Clear cursors" Click="OnClearCursors" />
+              </StackPanel>
+            </DockPanel>
+          </Border>
+          <c:PlotView x:Name="Plot" AutomationProperties.Name="Graphics" />
+        </DockPanel>
+      </Border>
+      <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+      <Grid Grid.Column="2" RowDefinitions="*,8,*">
+        <Border Classes="pane">
+          <DockPanel>
+            <Border DockPanel.Dock="Top" Classes="paneHeader"><TextBlock Classes="title" Text="Cursor values" /></Border>
+            <c:TextTableView x:Name="CursorTable" AutomationProperties.Name="Cursor values" />
+          </DockPanel>
+        </Border>
+        <Border Grid.Row="2" Classes="pane">
+          <DockPanel>
+            <Border DockPanel.Dock="Top" Classes="paneHeader">
+              <DockPanel>
+                <TextBlock Classes="title" Text="Trigger events" />
+                <Button HorizontalAlignment="Right" Content="Edit triggers" Command="{Binding EditTriggersCommand}" />
+              </DockPanel>
+            </Border>
+            <c:TextTableView x:Name="TriggerTable" AutomationProperties.Name="Trigger events" />
+          </DockPanel>
+        </Border>
+      </Grid>
+    </Grid>
+
+    <GridSplitter Grid.Row="3" ResizeDirection="Rows" />
+
+    <Grid Grid.Row="4" ColumnDefinitions="*,8,*,8,470">
+      <Border Classes="pane">
+        <DockPanel>
+          <Border DockPanel.Dock="Top" Classes="paneHeader">
+            <DockPanel>
+              <TextBlock Classes="title" Text="Scatter plot" Margin="0,0,8,0" />
+              <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="6">
+                <TextBlock Classes="muted" Text="X" />
+                <ComboBox x:Name="ScatterX" ItemsSource="{Binding Signals}" DisplayMemberBinding="{Binding SignalName, DataType=vm:WatchedSignalViewModel}" Width="130" SelectionChanged="OnScatterChanged" AutomationProperties.Name="X signal" />
+                <TextBlock Classes="muted" Text="Y" />
+                <ComboBox x:Name="ScatterY" ItemsSource="{Binding Signals}" DisplayMemberBinding="{Binding SignalName, DataType=vm:WatchedSignalViewModel}" Width="130" SelectionChanged="OnScatterChanged" AutomationProperties.Name="Y signal" />
+              </StackPanel>
+            </DockPanel>
+          </Border>
+          <c:ScatterView x:Name="Scatter" AutomationProperties.Name="Scatter plot" />
+        </DockPanel>
+      </Border>
+      <Border Grid.Column="2" Classes="pane">
+        <DockPanel>
+          <Border DockPanel.Dock="Top" Classes="paneHeader">
+            <DockPanel>
+              <TextBlock Classes="title" Text="Histogram" Margin="0,0,8,0" />
+              <ComboBox x:Name="HistogramSource" HorizontalAlignment="Right" Width="240" SelectionChanged="OnHistogramChanged" AutomationProperties.Name="Histogram of" />
+            </DockPanel>
+          </Border>
+          <c:HistogramView x:Name="Histogram" AutomationProperties.Name="Histogram" />
+        </DockPanel>
+      </Border>
+      <Border Grid.Column="4" Classes="pane">
+        <DockPanel>
+          <Border DockPanel.Dock="Top" Classes="paneHeader">
+            <DockPanel>
+              <TextBlock Classes="title" Text="Compare" />
+              <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
+                <TextBlock Classes="muted" Text="{Binding Comparison.Name, FallbackValue=''}" MaxWidth="180" TextTrimming="CharacterEllipsis" />
+                <Button Content="Choose recording" Command="{Binding OpenComparisonCommand}" />
+              </StackPanel>
+            </DockPanel>
+          </Border>
+          <c:TextTableView x:Name="CompareTable" AutomationProperties.Name="Comparison" />
+        </DockPanel>
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>

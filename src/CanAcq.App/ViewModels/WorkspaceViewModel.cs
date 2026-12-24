@@ -7,6 +7,7 @@ using CanAcq.Core.Device;
 using CanAcq.Core.Projects;
 using CanAcq.Core.Protocol;
 using CanAcq.Core.Recording;
+using CanAcq.Core.Storage;
 using CanAcq.Core.Transmit;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -38,7 +39,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
     private readonly SynchronizationContext? _context = SynchronizationContext.Current;
     private Measurement? _measurement;
     private TransmitScheduler? _scheduler;
-    private Recorder? _recorder;
+    private FrameFollower? _recorder;
     private int _tick;
     private int _idleTicks;
     private bool _saved = true;
@@ -211,6 +212,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
     {
         _measurement = null;
         TransmitEnabled = false;
+        StopReplay();
         IsRunning = false;
         // Only now is the last frame stored, so the recording is complete.
         StopRecording();
@@ -306,22 +308,30 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
             ShowInfo("Start a measurement first. A stopped measurement can be saved from the File menu.");
             return;
         }
-        var data = Data;
-        var path = await _dialogs.SaveFileAsync("Record to", SuggestName(".asc"), FileKind.Asc);
-        if (path == null || data != Data || !IsRunning) return;
+        await StartRecordingAsync("Record to", (data, writer) => new Recorder(data.Frames, writer));
+    }
+
+    /// <summary>Starts a recorder at the beginning of the measurement, so nothing before the click is missing.</summary>
+    private async Task StartRecordingAsync(string title, Func<Dataset, IRecordingWriter, FrameFollower> create)
+    {
+        var data = Data!;
+        var path = await _dialogs.SaveFileAsync(title, SuggestName(RecordingFormat.All[0].Extension), FileKind.Recordings);
+        if (path == null || data != Data || !IsRunning || IsRecording) return;
         try
         {
-            // The recording starts at the beginning of the measurement, so nothing before the click is missing.
-            _recorder = new Recorder(data.Frames, new AscWriter(path, data.StartedAt ?? DateTime.Now));
+            _recorder = create(data, CreateWriter(path, data));
             _recorder.Start();
             RecordingText = Path.GetFileName(path);
             IsRecording = true;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
         {
             ShowError($"The recording could not start: {e.Message}");
         }
     }
+
+    private static IRecordingWriter CreateWriter(string path, Dataset data) =>
+        RecordingFormat.ForFile(path).CreateWriter(path, data.StartedAt ?? DateTime.Now);
 
     private void StopRecording()
     {
@@ -333,6 +343,11 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
         catch (IOException e) { failure ??= e; }
         IsRecording = false;
         if (failure != null) ShowError($"The recording is incomplete: {failure.Message}");
+        else if (recorder is TriggeredRecorder triggered)
+        {
+            TriggerEvents = triggered.Events;
+            ShowInfo($"{TriggerEvents.Count:N0} trigger events, {triggered.RecordedFrames:N0} frames recorded to {RecordingText}.");
+        }
         else
         {
             // Recording may stop before the measurement does; then later frames are only in the session.
@@ -346,7 +361,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
     [RelayCommand]
     public async Task OpenRecordingAsync()
     {
-        var files = await _dialogs.OpenFilesAsync("Open recording", false, FileKind.Asc);
+        var files = await _dialogs.OpenFilesAsync("Open recording", false, FileKind.AnyRecording);
         if (files.Count > 0) await OpenRecordingAsync(files[0]);
     }
 
@@ -364,7 +379,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
         await RunBusyAsync($"Opening {Path.GetFileName(path)}", async progress =>
         {
             data = Dataset.Create(_sessionFolder, Path.GetFileName(path), bits, null);
-            var info = await Task.Run(() => AscReader.Read(path, data.Frames, progress));
+            var info = await Task.Run(() => RecordingFormat.ForFile(path).Read(path, data.Frames, progress, default));
             data.Describe(Path.GetFileName(path), info.StartedAt);
             ReplaceData(data);
             _saved = true;
@@ -388,7 +403,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
             ShowInfo("There is nothing to save yet.");
             return false;
         }
-        var path = await _dialogs.SaveFileAsync("Save measurement", SuggestName(".asc"), FileKind.Asc);
+        var path = await _dialogs.SaveFileAsync("Save measurement", SuggestName(RecordingFormat.All[0].Extension), FileKind.Recordings);
         if (path == null) return false;
         var saved = false;
         var stopped = !IsRunning;
@@ -396,7 +411,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
         {
             await Task.Run(() =>
             {
-                using var recorder = new Recorder(data.Frames, new AscWriter(path, data.StartedAt ?? DateTime.Now));
+                using var recorder = new Recorder(data.Frames, CreateWriter(path, data));
                 recorder.Start();
                 recorder.WaitUntilCaughtUp(Timeout.InfiniteTimeSpan);
                 if (recorder.Failure is { } failure) throw new IOException(failure.Message, failure);
@@ -529,11 +544,14 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
         foreach (var (message, signal) in await _dialogs.PickSignalsAsync(Databases)) AddSignal(message.Name, signal.Name);
     }
 
-    public void AddSignal(string message, string signal, bool plotted = true)
+    public void AddSignal(string message, string signal, bool plotted = true) =>
+        AddSignal(new WatchedSignal { Message = message, Signal = signal, Plotted = plotted });
+
+    public void AddSignal(WatchedSignal definition)
     {
-        if (Signals.Any(s => s.MessageName == message && s.SignalName == signal)) return;
+        if (Signals.Any(s => s.Definition with { Plotted = true } == definition with { Plotted = true })) return;
         var color = Enumerable.Range(0, int.MaxValue).First(i => Signals.All(s => s.ColorIndex != i));
-        var watched = new WatchedSignalViewModel(message, signal, color) { Plotted = plotted };
+        var watched = new WatchedSignalViewModel(definition, color);
         watched.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(WatchedSignalViewModel.Plotted)) Refreshed?.Invoke(); };
         watched.Bind(Databases, Data);
         Signals.Add(watched);
@@ -544,7 +562,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
     public void RemoveSignal(WatchedSignalViewModel signal)
     {
         Signals.Remove(signal);
-        if (signal is { Message: { } message, Signal: { } definition }) Data?.Unwatch(message, definition);
+        signal.Unbind(Data);
         Refreshed?.Invoke();
     }
 
@@ -611,7 +629,8 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
         },
         Databases = [.. LoadedDatabases.Select(d => d.Path)],
         Transmit = [.. TransmitRows.Select(r => r.ToEntry())],
-        Signals = [.. Signals.Select(s => new WatchedSignal { Message = s.MessageName, Signal = s.SignalName, Plotted = s.Plotted })],
+        Signals = [.. Signals.Select(s => s.Definition with { Plotted = s.Plotted })],
+        Triggers = Triggers,
         TraceFilter = FilterText,
     };
 
@@ -632,7 +651,8 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
         RebuildDatabases();
         ClearMessage();
         var missing = project.Databases.Where(path => !AddDatabase(path)).ToList();
-        foreach (var signal in project.Signals) AddSignal(signal.Message, signal.Signal, signal.Plotted);
+        foreach (var signal in project.Signals) AddSignal(signal);
+        Triggers = project.Triggers;
         TransmitRows.Clear();
         foreach (var entry in project.Transmit) TransmitRows.Add(new TransmitRowViewModel(entry));
         UpdateScheduler();
@@ -735,6 +755,8 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
             if (_scheduler?.Failure is { } failure) ShowError($"Transmitting stopped: {failure.Message}");
         }
         if (_recorder?.Failure is not null) StopRecording();
+        if (_recorder is TriggeredRecorder triggered) TriggerEvents = triggered.Events;
+        RefreshReplay();
         foreach (var signal in Signals) signal.Refresh();
         foreach (var row in TransmitRows) row.Refresh();
     }
@@ -757,6 +779,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         Stop();
+        CloseComparison();
         Trace.Data = null;
         Data?.Dispose();
         Data = null;
@@ -768,6 +791,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
         Data = data;
         Trace.Data = data;
         IsPaused = false;
+        TriggerEvents = [];
         Plot.Reset();
         foreach (var signal in Signals) signal.Bind(Databases, data);
         old?.Dispose();
