@@ -19,6 +19,9 @@ public sealed class SimulatedLink(Func<long, CanFrame> generate, double framesPe
     public double BufferLevel => 0;
     public long Produced { get; private set; }
 
+    /// <summary>Other nodes on the simulated bus: frames they send in answer to a frame of the application.</summary>
+    public Func<CanFrame, IEnumerable<CanFrame>>? Respond { get; init; }
+
     /// <summary>Everything the application wrote, for tests.</summary>
     public List<byte[]> Writes { get; } = [];
 
@@ -62,8 +65,11 @@ public sealed class SimulatedLink(Func<long, CanFrame> generate, double framesPe
             }
             var frames = new List<ParsedFrame>();
             _sentParser.Feed(copy, frames);
-            if (!_loopback) return;
-            foreach (var value in copy) _incoming.Enqueue(value);
+            if (_loopback)
+                foreach (var value in copy) _incoming.Enqueue(value);
+            else if (Respond != null)
+                foreach (var answer in frames.SelectMany(f => Respond(f.Frame)))
+                    foreach (var value in FrameCodec.Encode(answer)) _incoming.Enqueue(value);
         }
     }
 
