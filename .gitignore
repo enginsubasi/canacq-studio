@@ -1,0 +1,21 @@
+# Reference material stays local; see docs/references/README.md
+/docs/references/*/*
+!/docs/references/*/.gitkeep
+
+# Operating system
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.idea/
+.vs/
+.vscode/
+
+# Local assistant settings
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Logs and temporary files
+*.log
+*.tmp
