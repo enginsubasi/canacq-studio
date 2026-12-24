@@ -10,8 +10,8 @@ public sealed class StatisticsView : RowsView
 {
     private readonly RowColumn[] _columns =
     [
-        new("ID", 84), new("Message", 128), new("Rate (1/s)", 76, true), new("Average (ms)", 90, true),
-        new("Min (ms)", 72, true), new("Max (ms)", 72, true), new("Count", 90, true),
+        new("ID", 56), new("Message", 132), new("Rate/s", 58, true), new("Avg ms", 64, true),
+        new("Min ms", 62, true), new("Max ms", 62, true), new("Count", 60, true),
     ];
     private IReadOnlyList<MessageStatistics> _messages = [];
     private DatabaseSet _databases = DatabaseSet.Empty;

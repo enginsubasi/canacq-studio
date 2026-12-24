@@ -44,6 +44,12 @@
   <Style Selector="Button, ToggleButton, ComboBox, TextBox">
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
+  <Style Selector="Button, ToggleButton">
+    <Setter Property="Background" Value="{DynamicResource StudioPane}" />
+    <Setter Property="Foreground" Value="{DynamicResource StudioText}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StudioLine}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
   <Style Selector="Button.primary">
     <Setter Property="Background" Value="#1f64b4" />
     <Setter Property="Foreground" Value="#ffffff" />

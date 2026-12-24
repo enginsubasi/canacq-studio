@@ -141,6 +141,8 @@ Frames sent one at a time, evenly spaced, with 8 data bytes:
 
 The same frames written in groups were lost heavily: at 500 kbps, groups of 4 averaging 2,000/s lost half, and larger groups up to 92%. Nothing reported the loss. **Send frames singly and evenly spaced.** These tests say nothing about the receive limit on a live bus.
 
+Stray bytes: during 3,000 looped-back frames the adapter inserted 33 extra `0x00` bytes **between** packets. No packet was damaged. A parser must skip them and must not count them as lost frames.
+
 ## Undocumented
 
 The vendor tool offers these functions, but no source at hand gives their commands:

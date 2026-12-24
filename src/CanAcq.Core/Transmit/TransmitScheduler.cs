@@ -111,6 +111,7 @@ public sealed partial class TransmitScheduler : IDisposable
                 continue;
             }
             WaitUntil(earliest);
+            earliest = Stopwatch.GetTimestamp() + gap;
             try
             {
                 _measurement.Send(frame.Value);
@@ -122,7 +123,6 @@ public sealed partial class TransmitScheduler : IDisposable
                 Failure = e;
                 _measurement.TransmitEnabled = false;
             }
-            earliest = Stopwatch.GetTimestamp() + gap;
         }
     }
 

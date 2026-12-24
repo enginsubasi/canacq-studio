@@ -121,7 +121,7 @@
     </Border>
 
     <!-- Panes -->
-    <Grid Margin="8" ColumnDefinitions="*,8,470">
+    <Grid Margin="8" ColumnDefinitions="*,8,510">
       <Grid RowDefinitions="*,8,210">
         <Border Classes="pane">
           <DockPanel>
@@ -129,7 +129,7 @@
               <DockPanel>
                 <TextBlock Classes="title" Text="Trace" Margin="0,0,14,0" />
                 <WrapPanel HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="4">
-                  <TextBox Width="190" Classes="mono" PlaceholderText="Filter: 100-2FF, Motor*, !210" Text="{Binding FilterText}" ToolTip.Tip="IDs in hex, ranges, or message names, separated by commas. ! excludes. rx or tx selects the direction." AutomationProperties.Name="Trace filter" />
+                  <TextBox Width="190" Classes="mono" PlaceholderText="Filter: 100-2FF, Motor*" Text="{Binding FilterText}" ToolTip.Tip="IDs in hex, ranges, or message names, separated by commas. ! excludes. rx or tx selects the direction." AutomationProperties.Name="Trace filter" />
                   <TextBlock Foreground="{DynamicResource StudioDanger}" Text="{Binding FilterError}" VerticalAlignment="Center" MaxWidth="220" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding FilterError}" IsVisible="{Binding FilterError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                   <TextBox x:Name="SearchBox" Width="120" Classes="mono" PlaceholderText="Find" Text="{Binding SearchText}" KeyDown="OnSearchKey" ToolTip.Tip="Same syntax as the filter. Enter finds the next match." AutomationProperties.Name="Find in trace" />
                   <Button Content="Next" Click="OnFindNext" />
@@ -159,31 +159,43 @@
             </Border>
             <Panel>
               <TextBlock Classes="hint" Text="Add messages to send them once or periodically." IsVisible="{Binding !TransmitRows.Count}" />
-              <ScrollViewer HorizontalScrollBarVisibility="Auto">
+              <DockPanel IsVisible="{Binding TransmitRows.Count}">
+                <Grid DockPanel.Dock="Top" ColumnDefinitions="54,92,36,56,96,*,70,66,148" ColumnSpacing="8" Margin="10,5,10,2">
+                  <TextBlock Classes="muted" FontSize="12" Text="Active" />
+                  <TextBlock Grid.Column="1" Classes="muted" FontSize="12" Text="ID (hex)" />
+                  <TextBlock Grid.Column="2" Classes="muted" FontSize="12" Text="Ext" />
+                  <TextBlock Grid.Column="3" Classes="muted" FontSize="12" Text="Remote" />
+                  <TextBlock Grid.Column="4" Classes="muted" FontSize="12" Text="Name" />
+                  <TextBlock Grid.Column="5" Classes="muted" FontSize="12" Text="Data (hex)" />
+                  <TextBlock Grid.Column="6" Classes="muted" FontSize="12" Text="Cycle (ms)" />
+                  <TextBlock Grid.Column="7" Classes="muted" FontSize="12" Text="Sent" TextAlignment="Right" ToolTip.Tip="Handed to the adapter. It does not confirm delivery to the bus." />
+                </Grid>
+              <ScrollViewer>
                 <ItemsControl ItemsSource="{Binding TransmitRows}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:TransmitRowViewModel">
-                      <Border BorderBrush="{DynamicResource StudioRowLine}" BorderThickness="0,0,0,1" Padding="10,4" ToolTip.Tip="{Binding Error}" ToolTip.ServiceEnabled="{Binding !IsValid}">
-                        <Grid ColumnDefinitions="Auto,90,Auto,Auto,150,*,Auto,70,Auto,80,Auto,Auto" ColumnSpacing="8" MinWidth="860">
-                          <CheckBox IsChecked="{Binding Active}" ToolTip.Tip="Send periodically" MinWidth="0" AutomationProperties.Name="Send periodically" />
-                          <TextBox Grid.Column="1" Classes="mono" Text="{Binding IdText}" PlaceholderText="ID (hex)" AutomationProperties.Name="ID" />
-                          <CheckBox Grid.Column="2" Content="Ext" IsChecked="{Binding Extended}" MinWidth="0" ToolTip.Tip="Extended 29-bit ID" />
-                          <CheckBox Grid.Column="3" Content="Remote" IsChecked="{Binding Remote}" MinWidth="0" ToolTip.Tip="Remote frame: requests data. The number of bytes sets the length." />
-                          <TextBox Grid.Column="4" Text="{Binding Name}" PlaceholderText="Name" AutomationProperties.Name="Name" />
-                          <TextBox Grid.Column="5" Classes="mono" Text="{Binding DataText}" PlaceholderText="Data bytes (hex)" AutomationProperties.Name="Data" />
-                          <TextBlock Grid.Column="6" Classes="muted" Text="Cycle (ms)" />
-                          <TextBox Grid.Column="7" Classes="mono" Text="{Binding PeriodText}" PlaceholderText="none" AutomationProperties.Name="Cycle in milliseconds" />
-                          <TextBlock Grid.Column="8" Classes="muted" Text="Sent" ToolTip.Tip="Handed to the adapter. It does not confirm delivery to the bus." />
-                          <TextBlock Grid.Column="9" Classes="mono" Text="{Binding SentText}" VerticalAlignment="Center" TextAlignment="Right" />
-                          <Button Grid.Column="10" Content="Send once" Click="OnSendOnce" IsEnabled="{Binding IsValid}" />
-                          <Button Grid.Column="11" Content="Remove" Click="OnRemoveTransmit" />
-                          <TextBlock Grid.Column="5" Text="{Binding Error}" IsVisible="False" />
-                        </Grid>
+                      <Border BorderBrush="{DynamicResource StudioRowLine}" BorderThickness="0,0,0,1" Padding="10,3">
+                        <StackPanel>
+                          <Grid ColumnDefinitions="54,92,36,56,96,*,70,66,Auto,Auto" ColumnSpacing="8">
+                            <CheckBox IsChecked="{Binding Active}" ToolTip.Tip="Send periodically" MinWidth="0" AutomationProperties.Name="Send periodically" />
+                            <TextBox Grid.Column="1" Classes="mono" Text="{Binding IdText}" AutomationProperties.Name="ID" />
+                            <CheckBox Grid.Column="2" IsChecked="{Binding Extended}" MinWidth="0" ToolTip.Tip="Extended 29-bit ID" AutomationProperties.Name="Extended ID" />
+                            <CheckBox Grid.Column="3" IsChecked="{Binding Remote}" MinWidth="0" ToolTip.Tip="Remote frame: requests data. The number of bytes sets the length." AutomationProperties.Name="Remote frame" />
+                            <TextBox Grid.Column="4" Text="{Binding Name}" AutomationProperties.Name="Name" />
+                            <TextBox Grid.Column="5" Classes="mono" Text="{Binding DataText}" AutomationProperties.Name="Data" />
+                            <TextBox Grid.Column="6" Classes="mono" Text="{Binding PeriodText}" PlaceholderText="none" AutomationProperties.Name="Cycle in milliseconds" />
+                            <TextBlock Grid.Column="7" Classes="mono" Text="{Binding SentText}" VerticalAlignment="Center" TextAlignment="Right" />
+                            <Button Grid.Column="8" Content="Send once" Click="OnSendOnce" IsEnabled="{Binding IsValid}" />
+                            <Button Grid.Column="9" Content="Remove" Click="OnRemoveTransmit" />
+                          </Grid>
+                          <TextBlock Text="{Binding Error}" Foreground="{DynamicResource StudioDanger}" FontSize="12" Margin="62,2,0,2" IsVisible="{Binding !IsValid}" />
+                        </StackPanel>
                       </Border>
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
               </ScrollViewer>
+              </DockPanel>
             </Panel>
           </DockPanel>
         </Border>
@@ -222,7 +234,7 @@
             <Panel>
               <TextBlock Classes="hint" Text="Add signals, or double-click a signal in the trace." IsVisible="{Binding !Signals.Count}" />
               <DockPanel IsVisible="{Binding Signals.Count}">
-                <Grid DockPanel.Dock="Top" ColumnDefinitions="26,16,*,90,54,72,72,30" Margin="10,5,10,3" ColumnSpacing="4">
+                <Grid DockPanel.Dock="Top" ColumnDefinitions="24,14,*,84,46,66,66,26" Margin="10,5,10,3" ColumnSpacing="4">
                   <TextBlock Grid.Column="2" Classes="muted" FontSize="12" Text="Signal" />
                   <TextBlock Grid.Column="3" Classes="muted" FontSize="12" Text="Value" TextAlignment="Right" />
                   <TextBlock Grid.Column="4" Classes="muted" FontSize="12" Text="Unit" />
@@ -234,7 +246,7 @@
                     <ItemsControl.ItemTemplate>
                       <DataTemplate x:DataType="vm:WatchedSignalViewModel">
                         <Border BorderBrush="{DynamicResource StudioRowLine}" BorderThickness="0,0,0,1" Padding="10,1" Background="Transparent" ToolTip.Tip="{Binding ToolTip}">
-                          <Grid ColumnDefinitions="26,16,*,90,54,72,72,30" ColumnSpacing="4">
+                          <Grid ColumnDefinitions="24,14,*,84,46,66,66,26" ColumnSpacing="4">
                             <CheckBox IsChecked="{Binding Plotted}" MinWidth="0" ToolTip.Tip="Show in Graphics" AutomationProperties.Name="Show in Graphics" />
                             <Border Grid.Column="1" Width="10" Height="10" CornerRadius="2" Loaded="OnSwatchLoaded" />
                             <TextBlock Grid.Column="2" Text="{Binding SignalName}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />

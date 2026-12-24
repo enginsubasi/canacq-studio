@@ -19,6 +19,7 @@ public sealed class PlotView : Control
     private const double Right = 12;
     private const double Bottom = 22;
     private const double LaneTitle = 20;
+    private const double CursorStrip = 16;
 
     private readonly List<Sample> _samples = [];
     private Ink? _ink;
@@ -60,11 +61,14 @@ public sealed class PlotView : Control
             return;
         }
 
-        var laneHeight = (Bounds.Height - Bottom) / _lanes.Count;
+        var top = Model.Cursor1 != null ? CursorStrip : 0;
+        var laneHeight = (Bounds.Height - Bottom - top) / _lanes.Count;
         DrawTimeAxis(context);
-        for (var i = 0; i < _lanes.Count; i++) DrawLane(context, _lanes[i], i * laneHeight, laneHeight);
+        for (var i = 0; i < _lanes.Count; i++) DrawLane(context, _lanes[i], top + i * laneHeight, laneHeight);
         DrawCursor(context, Model.Cursor1, "1");
         DrawCursor(context, Model.Cursor2, "2");
+        // Titles come last so that a cursor line never crosses the numbers it explains.
+        for (var i = 0; i < _lanes.Count; i++) DrawLaneTitle(context, _lanes[i], top + i * laneHeight);
     }
 
     private void DrawTimeAxis(DrawingContext context)
@@ -79,7 +83,7 @@ public sealed class PlotView : Control
             var x = ToX((long)(value * 1e9));
             context.DrawLine(Ink.Pen("RowLine"), new Point(x, 0), new Point(x, bottom));
             var label = Ink.Text(AxisTicks.Format(value, step) + " s", "Muted", 11.5);
-            var labelX = Math.Clamp(x - label.Width / 2, 0, Math.Max(0, Bounds.Width - label.Width));
+            var labelX = Math.Clamp(x - label.Width / 2, 0, Math.Max(0, Bounds.Width - label.Width - 6));
             context.DrawText(label, new Point(labelX, bottom + 4));
         }
     }
@@ -88,8 +92,6 @@ public sealed class PlotView : Control
     {
         var plotTop = top + LaneTitle;
         var plotHeight = Math.Max(4, height - LaneTitle - 6);
-        DrawLaneTitle(context, lane, top);
-
         _samples.Clear();
         lane.Series?.CopyRange(Model.FromNs, Model.ToNs, (int)PlotWidth, _samples);
         var (low, high) = Range(_samples);
@@ -138,15 +140,14 @@ public sealed class PlotView : Control
 
     private void DrawLaneTitle(DrawingContext context, WatchedSignalViewModel lane, double top)
     {
-        context.FillRectangle(Ink.Series(lane.ColorIndex), new Rect(Left, top + 6, 10, 10), 2);
         var name = Ink.Text(lane.SignalName, size: 12.5);
-        context.DrawText(name, new Point(Left + 16, top + 3));
-        var details = LaneDetails(lane);
-        if (details.Length == 0) return;
-        var text = Ink.Text(details, "Muted", 12);
+        var text = Ink.Text(LaneDetails(lane), "Muted", 12);
         text.MaxTextWidth = Math.Max(10, PlotWidth - name.Width - 24);
         text.MaxLineCount = 1;
         text.Trimming = TextTrimming.CharacterEllipsis;
+        context.FillRectangle(Ink["Pane"], new Rect(Left, top + 3, Math.Min(PlotWidth, 28 + name.Width + text.Width), 16));
+        context.FillRectangle(Ink.Series(lane.ColorIndex), new Rect(Left, top + 6, 10, 10), 2);
+        context.DrawText(name, new Point(Left + 16, top + 3));
         context.DrawText(text, new Point(Left + 24 + name.Width, top + 3));
     }
 
@@ -246,7 +247,8 @@ public sealed class PlotView : Control
         base.OnPointerReleased(e);
         if (_pressed is { } start && !_dragging)
         {
-            var time = ToTime(start.X);
+            // There is nothing to measure after the last sample.
+            var time = Math.Min(ToTime(start.X), Model.EndNs);
             if (e.KeyModifiers.HasFlag(KeyModifiers.Shift) && Model.Cursor1 != null) Model.Cursor2 = time;
             else Model.Cursor1 = time;
             NotifyChanged();
