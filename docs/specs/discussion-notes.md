@@ -73,6 +73,7 @@ Device facts are in [`docs/device/`](../device/).
 - **Silent mode is `0x02`, not `0x01` as the vendor wiki says.** Tested on the maintainer's adapter; that it never drives the bus still needs a second CAN node to confirm.
 - **The adapter gives no feedback** on configuration commands or undelivered frames, at least in the encoding tested. The interface must not show a frame as delivered merely because it was sent.
 - **The adapter silently drops transmitted frames sent in groups.** Sending must be evenly spaced; see the measurements in the protocol document.
+- **The adapter must settle after configuration.** Sending too early can silently disable transmission for the whole session; see the protocol document.
 - **Some hardware functions have no documented command**, including bus status and manual bit timing. Exposing them depends on capturing serial traffic from a real adapter.
 - **OBD-2 on CAN needs a transport layer.** Responses longer than one frame use ISO-TP (ISO 15765-2), where the host must send flow control frames in time. Latency over the serial link needs measuring.
 - **OBD-2 requests transmit on a vehicle bus.** Silent mode cannot be used for them. The vendor wiki also notes that the adapter's 120 ohm termination may need to be disconnected on vehicles.

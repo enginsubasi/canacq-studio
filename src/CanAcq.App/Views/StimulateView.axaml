@@ -138,7 +138,7 @@
                     <Border BorderBrush="{DynamicResource StudioLine}" BorderThickness="1" CornerRadius="4" Padding="12,8" Margin="4" MinWidth="150">
                       <StackPanel Spacing="4">
                         <DockPanel>
-                          <Button DockPanel.Dock="Right" Content="Remove" FontSize="11" Padding="6,1" Click="OnRemoveElement" IsVisible="{Binding $parent[UserControl].((vm:WorkspaceViewModel)DataContext).IsEditingPanel, FallbackValue=False}" />
+                          <Button DockPanel.Dock="Right" Content="Remove" FontSize="11" Padding="6,1" Click="OnRemoveElement" IsVisible="{Binding $parent[ItemsControl].((vm:WorkspaceViewModel)DataContext).IsEditingPanel, FallbackValue=False}" />
                           <TextBlock Classes="muted" Text="{Binding Label}" />
                         </DockPanel>
                         <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsValue}">

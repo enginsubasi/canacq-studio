@@ -141,6 +141,8 @@ Frames sent one at a time, evenly spaced, with 8 data bytes:
 
 The same frames written in groups were lost heavily: at 500 kbps, groups of 4 averaging 2,000/s lost half, and larger groups up to 92%. Nothing reported the loss. **Send frames singly and evenly spaced.** These tests say nothing about the receive limit on a live bus.
 
+**The adapter needs time after a configuration command.** Frames sent within about 60 ms were lost, and in 8 of 24 such runs the adapter then transmitted nothing at all until the next configuration. It gave no sign of this. With 100 ms or more, all frames of every run came back (8 of 8 runs). Leave a clear margin; the application waits 250 ms. The retransmission setting made no difference.
+
 Stray bytes: during 3,000 looped-back frames the adapter inserted 33 extra `0x00` bytes **between** packets. No packet was damaged. A parser must skip them and must not count them as lost frames.
 
 ## Undocumented

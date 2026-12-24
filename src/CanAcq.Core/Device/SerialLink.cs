@@ -29,6 +29,13 @@ public sealed class SerialLink : IByteLink
     public static IReadOnlyList<int> SupportedBaudRates { get; } = [2_000_000, 1_228_800, 115_200, 38_400, 19_200, 9_600];
 
     public string Name => _port.PortName;
+
+    /// <summary>
+    /// The adapter needs about 60 ms. Frames sent earlier can stop it from transmitting until the next
+    /// configuration, without any error; see docs/device/protocol.md.
+    /// </summary>
+    public TimeSpan SettleTime => TimeSpan.FromMilliseconds(250);
+
     public double NsPerByte => 10e9 / _port.BaudRate;
     public long Overruns => Interlocked.Read(ref _overruns);
 

@@ -26,7 +26,6 @@ public sealed class HardwareTests(ITestOutputHelper output) : IDisposable
             new SerialLink(Port), new AdapterConfig { Mode = CanMode.LoopbackSilent, AutoRetransmit = false }, store);
         using var scheduler = new TransmitScheduler(measurement);
         measurement.Start();
-        Thread.Sleep(200);
         long number = 0;
         var items = new[] { 1.0, 2.0, 5.0, 10.0 }.Select((period, i) => new TransmitItem
         {

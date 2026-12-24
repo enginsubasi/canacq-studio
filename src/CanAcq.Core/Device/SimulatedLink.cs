@@ -16,6 +16,7 @@ public sealed class SimulatedLink(Func<long, CanFrame> generate, double framesPe
     public string Name => "Simulation";
     public double NsPerByte => 5000;
     public long Overruns => 0;
+    public TimeSpan SettleTime { get; init; }
     public double BufferLevel => 0;
     public long Produced { get; private set; }
 

@@ -70,6 +70,7 @@ public sealed class Measurement : IDisposable
         _link.Write(Config.ToBytes());
         StartedAt = DateTime.Now;
         _startTicks = Stopwatch.GetTimestamp();
+        _nextSendTicks = _startTicks + (long)(_link.SettleTime.TotalSeconds * Stopwatch.Frequency);
         IsRunning = true;
         _reader.Start();
     }
@@ -83,7 +84,11 @@ public sealed class Measurement : IDisposable
         lock (_writeGate)
         {
             // Several senders may be active. The gap must hold across all of them.
-            while (Stopwatch.GetTimestamp() < _nextSendTicks) Thread.SpinWait(50);
+            for (long wait; (wait = _nextSendTicks - Stopwatch.GetTimestamp()) > 0;)
+            {
+                if (wait > Stopwatch.Frequency / 100) Thread.Sleep(5);
+                else Thread.SpinWait(50);
+            }
             _nextSendTicks = Stopwatch.GetTimestamp() + SendGapTicks;
             _link.Write(bytes[..length]);
             Append([frame with { Flags = frame.Flags | FrameFlags.Transmitted, TimeNs = NowNs() }]);

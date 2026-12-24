@@ -28,14 +28,30 @@ Development was started by the maintainer on 2026-12-25. This file lets work res
 
 ## Waiting for the maintainer
 
-- Phase 0 tests on the live network
-- One-hour MVP test on the live network
-- Open a recorded `.mf4` and `.blf` file in CANalyzer, asammdf, or MATLAB. The formats were tested only against our own reader and hand-built files; MATLAB did not start unattended
-- Decide whether detachable panes are enough or full docking (Dock.Avalonia) is wanted
-- OBD-2 test on a real vehicle
-- XCP test on a real ECU; one bench board needs a small XCP slave first
-- Review of the decisions in the [MVP design](../specs/2026-12-25-mvp-design.md)
+In a sensible order:
+
+1. **Live network, listening only.** Connect as described in the [discussion notes](../specs/discussion-notes.md#pending-hardware-work): USB first, start in Silent mode at 500 kbit/s, then attach CAN_H and CAN_L. Load the bench DBC and check the values.
+2. **One hour on the live network** to finish phase 1. Compare the alive counters in the recording to find frames lost in the adapter.
+3. **Silent mode proof** with exactly one other node.
+4. **Open a recorded `.mf4` and `.blf`** in CANalyzer, asammdf, or MATLAB. They were tested only against our own reader and hand-built files; MATLAB did not start unattended.
+5. **Serial capture of the vendor tool** for bus status, ID list, and manual bit timing.
+6. OBD-2 on a real vehicle, parked.
+7. XCP on a real ECU; one bench board needs a small XCP slave first.
+
+Decisions to review:
+
+- The choices in the [MVP design](../specs/2026-12-25-mvp-design.md)
+- Whether detachable panes are enough or full docking is wanted
+- Whether writing UDS services should ever be offered
+- Whether CCP is needed next to XCP
+
+## Known limits
+
+- Only Windows was tried. Linux should work but is untested.
+- Transmitting is limited to about 1,600 frames per second by the adapter.
+- The custom-drawn tables are not readable by screen readers.
+- Tests that use the adapter run only when `CANACQ_HARDWARE_PORT` names its port. They use mode `0x03` only.
 
 ## Next step
 
-Quality work: review, edge cases, and the tests above that need the maintainer.
+Item 1 above. Without the network, nothing on the roadmap is left except CCP.

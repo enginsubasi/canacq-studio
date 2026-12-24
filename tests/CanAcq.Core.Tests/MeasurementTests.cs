@@ -111,6 +111,18 @@ public sealed class MeasurementTests : IDisposable
     }
 
     [Fact]
+    public void Nothing_is_sent_while_the_device_settles()
+    {
+        using var measurement = new Measurement(
+            new SimulatedLink(Numbered, 0) { SettleTime = TimeSpan.FromMilliseconds(120) }, new AdapterConfig { Mode = CanMode.LoopbackSilent }, _store);
+        measurement.Start();
+        measurement.TransmitEnabled = true;
+        measurement.Send(Numbered(1));
+        measurement.Stop();
+        Assert.InRange(_store[0].TimeNs / 1e6, 120, 200);
+    }
+
+    [Fact]
     public void Independent_senders_share_the_minimum_gap()
     {
         using var measurement = new Measurement(
