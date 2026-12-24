@@ -1,12 +1,13 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using CanAcq.Core.Device;
 
 namespace CanAcq.Core.Transmit;
 
 /// <summary>Waits precisely and keeps the minimum gap between frames that the adapter needs.</summary>
 internal sealed partial class Pacer : IDisposable
 {
-    private static readonly long Gap = ToTicks(TransmitScheduler.MinimumGap.TotalSeconds);
+    private static readonly long Gap = ToTicks(Measurement.MinimumSendGap.TotalSeconds);
     private long _earliest;
 
     public Pacer()

@@ -107,6 +107,22 @@ public sealed class MeasurementTests : IDisposable
     }
 
     [Fact]
+    public void Independent_senders_share_the_minimum_gap()
+    {
+        using var measurement = new Measurement(
+            new SimulatedLink(Numbered, 0), new AdapterConfig { Mode = CanMode.LoopbackSilent }, _store);
+        measurement.Start();
+        measurement.TransmitEnabled = true;
+        Parallel.For(0, 4, _ => { for (var i = 0; i < 50; i++) measurement.Send(Numbered(i)); });
+        measurement.Stop();
+        var frames = new CanFrame[_store.Count];
+        _store.Read(0, frames);
+        var sent = frames.Where(f => f.IsTransmitted).ToArray();
+        Assert.Equal(200, sent.Length);
+        Assert.All(sent.Zip(sent.Skip(1)), p => Assert.True(p.Second.TimeNs - p.First.TimeNs > 400_000));
+    }
+
+    [Fact]
     public void An_overloaded_list_keeps_the_gap_and_reports_missed_cycles()
     {
         using var measurement = new Measurement(

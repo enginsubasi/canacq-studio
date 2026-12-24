@@ -72,6 +72,8 @@ public sealed class WindowDialogs(Window owner) : IDialogs
         return [.. (picked ?? []).Cast<MessageDefinition>()];
     }
 
+    public Task<PanelElement?> EditPanelElementAsync(DatabaseSet databases) => new PanelElementWindow(databases).ShowDialog<PanelElement?>(owner);
+
     public Task<WatchedSignal?> EditFormulaAsync(DatabaseSet databases) => new FormulaWindow(databases).ShowDialog<WatchedSignal?>(owner);
 
     public Task<IReadOnlyList<TriggerDefinition>?> EditTriggersAsync(IReadOnlyList<TriggerDefinition> triggers, DatabaseSet databases) =>

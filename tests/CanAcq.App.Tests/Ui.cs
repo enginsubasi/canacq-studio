@@ -44,6 +44,8 @@ public sealed class FakeDialogs : IDialogs
 
     public Task<IReadOnlyList<MessageDefinition>> PickMessagesAsync(DatabaseSet databases) => Task.FromResult(Messages(databases));
 
+    public PanelElement? Element { get; set; }
+    public Task<PanelElement?> EditPanelElementAsync(DatabaseSet databases) => Task.FromResult(Element);
     public WatchedSignal? Formula { get; set; }
     public IReadOnlyList<TriggerDefinition>? Triggers { get; set; }
     public Task<WatchedSignal?> EditFormulaAsync(DatabaseSet databases) => Task.FromResult(Formula);

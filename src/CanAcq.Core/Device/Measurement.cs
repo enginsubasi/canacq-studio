@@ -13,6 +13,11 @@ public readonly record struct LinkHealth(double BufferLevel, long Overruns, long
 /// </summary>
 public sealed class Measurement : IDisposable
 {
+    /// <summary>The adapter silently drops frames that arrive in groups; see docs/device/protocol.md.</summary>
+    public static readonly TimeSpan MinimumSendGap = TimeSpan.FromMicroseconds(600);
+
+    private static readonly long SendGapTicks = (long)(MinimumSendGap.TotalSeconds * Stopwatch.Frequency);
+
     private readonly IByteLink _link;
     private readonly StreamParser _parser = new();
     private readonly object _appendGate = new();
@@ -20,6 +25,7 @@ public sealed class Measurement : IDisposable
     private readonly List<CanFrame> _batch = [];
     private readonly Thread _reader;
     private long _startTicks;
+    private long _nextSendTicks;
     private long _lastTimeNs;
     private volatile bool _stopping;
     private volatile bool _transmitEnabled;
@@ -74,8 +80,14 @@ public sealed class Measurement : IDisposable
         if (!TransmitEnabled) throw new InvalidOperationException("Transmitting is switched off.");
         Span<byte> bytes = stackalloc byte[FrameCodec.MaxEncodedLength];
         var length = FrameCodec.Encode(frame, bytes);
-        lock (_writeGate) _link.Write(bytes[..length]);
-        Append([frame with { Flags = frame.Flags | FrameFlags.Transmitted, TimeNs = NowNs() }]);
+        lock (_writeGate)
+        {
+            // Several senders may be active. The gap must hold across all of them.
+            while (Stopwatch.GetTimestamp() < _nextSendTicks) Thread.SpinWait(50);
+            _nextSendTicks = Stopwatch.GetTimestamp() + SendGapTicks;
+            _link.Write(bytes[..length]);
+            Append([frame with { Flags = frame.Flags | FrameFlags.Transmitted, TimeNs = NowNs() }]);
+        }
     }
 
     public void Stop()

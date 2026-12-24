@@ -1,0 +1,207 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:CanAcq.App.Controls"
+             xmlns:vm="using:CanAcq.App.ViewModels"
+             xmlns:sys="using:System"
+             x:Class="CanAcq.App.Views.StimulateView" x:DataType="vm:WorkspaceViewModel">
+  <Grid Margin="8" ColumnDefinitions="*,8,*">
+    <Grid RowDefinitions="3*,8,2*">
+      <Border Classes="pane">
+        <DockPanel>
+          <Border DockPanel.Dock="Top" Classes="paneHeader">
+            <DockPanel>
+              <TextBlock Classes="title" Text="Signals of" Margin="0,0,10,0" />
+              <ComboBox ItemsSource="{Binding TransmitRows}" SelectedItem="{Binding SelectedTransmitRow}" DisplayMemberBinding="{Binding Title, DataType=vm:TransmitRowViewModel}" MinWidth="220" PlaceholderText="No message in the transmit list" AutomationProperties.Name="Message" />
+              <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
+                <CheckBox Content="Active" IsChecked="{Binding SelectedTransmitRow.Active, FallbackValue=False}" IsEnabled="{Binding SelectedTransmitRow, Converter={x:Static ObjectConverters.IsNotNull}}" MinWidth="0" ToolTip.Tip="Send periodically" />
+                <Button Content="Send once" Click="OnSendOnce" />
+                <Button Content="Add from database" Command="{Binding AddTransmitFromDatabaseCommand}" />
+                <c:DetachButton Title="Signals" />
+              </StackPanel>
+            </DockPanel>
+          </Border>
+          <Panel>
+            <TextBlock Classes="hint" Text="Add a message from the database to edit its signals. Changes take effect at once, also while sending." IsVisible="{Binding !SelectedTransmitRow.Signals.Count, FallbackValue=True}" />
+            <DockPanel IsVisible="{Binding SelectedTransmitRow.Signals.Count, FallbackValue=False}">
+              <Grid DockPanel.Dock="Top" ColumnDefinitions="*,90,46,64,108,64,64,64" ColumnSpacing="6" Margin="10,5,24,2">
+                <TextBlock Classes="muted" FontSize="12" Text="Signal" />
+                <TextBlock Grid.Column="1" Classes="muted" FontSize="12" Text="Value" />
+                <TextBlock Grid.Column="2" Classes="muted" FontSize="12" Text="Unit" />
+                <TextBlock Grid.Column="3" Classes="muted" FontSize="12" Text="Raw" />
+                <TextBlock Grid.Column="4" Classes="muted" FontSize="12" Text="Waveform" />
+                <TextBlock Grid.Column="5" Classes="muted" FontSize="12" Text="Low" />
+                <TextBlock Grid.Column="6" Classes="muted" FontSize="12" Text="High" />
+                <TextBlock Grid.Column="7" Classes="muted" FontSize="12" Text="Period (s)" />
+              </Grid>
+              <ScrollViewer>
+                <ItemsControl ItemsSource="{Binding SelectedTransmitRow.Signals}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:TransmitSignalViewModel">
+                      <Border BorderBrush="{DynamicResource StudioRowLine}" BorderThickness="0,0,0,1" Padding="10,3,24,3" Background="Transparent">
+                        <Grid ColumnDefinitions="*,90,46,64,108,64,64,64" ColumnSpacing="6">
+                          <TextBlock Text="{Binding Signal.Name}" ToolTip.Tip="{Binding ToolTip}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                          <TextBox Grid.Column="1" Classes="mono" Text="{Binding ValueText}" IsEnabled="{Binding IsConstant}" ToolTip.Tip="A number, or a name from the database" AutomationProperties.Name="Value" />
+                          <TextBlock Grid.Column="2" Classes="muted" Text="{Binding Unit}" />
+                          <TextBlock Grid.Column="3" Classes="mono" Text="{Binding RawText}" VerticalAlignment="Center" />
+                          <ComboBox Grid.Column="4" ItemsSource="{Binding Kinds}" SelectedItem="{Binding Kind}" HorizontalAlignment="Stretch" AutomationProperties.Name="Waveform" />
+                          <TextBox Grid.Column="5" Classes="mono" Text="{Binding LowText}" IsVisible="{Binding HasRange}" MinWidth="0" AutomationProperties.Name="Low" />
+                          <TextBox Grid.Column="6" Classes="mono" Text="{Binding HighText}" IsVisible="{Binding HasRange}" MinWidth="0" AutomationProperties.Name="High" />
+                          <TextBox Grid.Column="7" Classes="mono" Text="{Binding PeriodText}" IsVisible="{Binding HasRange}" MinWidth="0" AutomationProperties.Name="Period in seconds" />
+                          <Border Grid.ColumnSpan="8" BorderBrush="{DynamicResource StudioDanger}" BorderThickness="0,0,0,2" IsVisible="{Binding HasError}" IsHitTestVisible="False" />
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </DockPanel>
+          </Panel>
+        </DockPanel>
+      </Border>
+
+      <GridSplitter Grid.Row="1" ResizeDirection="Rows" />
+
+      <Border Grid.Row="2" Classes="pane">
+        <DockPanel>
+          <Border DockPanel.Dock="Top" Classes="paneHeader">
+            <DockPanel>
+              <TextBlock Classes="title" Text="Auto reply" />
+              <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
+                <Button Content="Add reply" Command="{Binding AddReplyCommand}" />
+                <c:DetachButton Title="Auto reply" />
+              </StackPanel>
+            </DockPanel>
+          </Border>
+          <Panel>
+            <TextBlock Classes="hint" Text="Answers received frames automatically while Transmit is on." IsVisible="{Binding !ReplyRows.Count}" />
+            <DockPanel IsVisible="{Binding ReplyRows.Count}">
+              <Grid DockPanel.Dock="Top" ColumnDefinitions="50,130,84,36,*,70,56,72" ColumnSpacing="6" Margin="10,5,10,2">
+                <TextBlock Classes="muted" FontSize="12" Text="Active" />
+                <TextBlock Grid.Column="1" Classes="muted" FontSize="12" Text="When received" />
+                <TextBlock Grid.Column="2" Classes="muted" FontSize="12" Text="Reply ID" />
+                <TextBlock Grid.Column="3" Classes="muted" FontSize="12" Text="Ext" />
+                <TextBlock Grid.Column="4" Classes="muted" FontSize="12" Text="Data (hex)" />
+                <TextBlock Grid.Column="5" Classes="muted" FontSize="12" Text="Delay (ms)" />
+                <TextBlock Grid.Column="6" Classes="muted" FontSize="12" Text="Sent" TextAlignment="Right" />
+              </Grid>
+              <ScrollViewer>
+                <ItemsControl ItemsSource="{Binding ReplyRows}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ReplyRowViewModel">
+                      <Border BorderBrush="{DynamicResource StudioRowLine}" BorderThickness="0,0,0,1" Padding="10,3">
+                        <StackPanel>
+                          <Grid ColumnDefinitions="50,130,84,36,*,70,56,72" ColumnSpacing="6">
+                            <CheckBox IsChecked="{Binding Active}" MinWidth="0" AutomationProperties.Name="Active" />
+                            <TextBox Grid.Column="1" Classes="mono" Text="{Binding WhenText}" MinWidth="0" ToolTip.Tip="Same syntax as the trace filter" AutomationProperties.Name="When received" />
+                            <TextBox Grid.Column="2" Classes="mono" Text="{Binding IdText}" MinWidth="0" AutomationProperties.Name="Reply ID" />
+                            <CheckBox Grid.Column="3" IsChecked="{Binding Extended}" MinWidth="0" AutomationProperties.Name="Extended ID" />
+                            <TextBox Grid.Column="4" Classes="mono" Text="{Binding DataText}" MinWidth="0" AutomationProperties.Name="Data" />
+                            <TextBox Grid.Column="5" Classes="mono" Text="{Binding DelayText}" MinWidth="0" AutomationProperties.Name="Delay in milliseconds" />
+                            <TextBlock Grid.Column="6" Classes="mono" Text="{Binding SentText}" VerticalAlignment="Center" TextAlignment="Right" />
+                            <Button Grid.Column="7" Content="Remove" Click="OnRemoveReply" />
+                          </Grid>
+                          <TextBlock Text="{Binding Error}" Foreground="{DynamicResource StudioDanger}" FontSize="12" Margin="56,2,0,2" IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        </StackPanel>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </DockPanel>
+          </Panel>
+        </DockPanel>
+      </Border>
+    </Grid>
+
+    <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+
+    <Grid Grid.Column="2" RowDefinitions="2*,8,3*">
+      <Border Classes="pane">
+        <DockPanel>
+          <Border DockPanel.Dock="Top" Classes="paneHeader">
+            <DockPanel>
+              <TextBlock Classes="title" Text="Panel" />
+              <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
+                <Button Content="Add element" Command="{Binding AddPanelElementCommand}" />
+                <ToggleButton Content="Edit" IsChecked="{Binding IsEditingPanel}" ToolTip.Tip="Show buttons to remove elements" />
+                <c:DetachButton Title="Panel" />
+              </StackPanel>
+            </DockPanel>
+          </Border>
+          <Panel>
+            <TextBlock Classes="hint" Text="Build your own panel from gauges, lamps, sliders, and buttons." IsVisible="{Binding !PanelElements.Count}" />
+            <ScrollViewer>
+              <ItemsControl x:Name="PanelItems" ItemsSource="{Binding PanelElements}" Margin="6">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:PanelElementViewModel">
+                    <Border BorderBrush="{DynamicResource StudioLine}" BorderThickness="1" CornerRadius="4" Padding="12,8" Margin="4" MinWidth="150">
+                      <StackPanel Spacing="4">
+                        <DockPanel>
+                          <Button DockPanel.Dock="Right" Content="Remove" FontSize="11" Padding="6,1" Click="OnRemoveElement" IsVisible="{Binding $parent[UserControl].((vm:WorkspaceViewModel)DataContext).IsEditingPanel, FallbackValue=False}" />
+                          <TextBlock Classes="muted" Text="{Binding Label}" />
+                        </DockPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsValue}">
+                          <TextBlock Text="{Binding Text}" FontSize="24" FontWeight="SemiBold" />
+                          <TextBlock Classes="muted" Text="{Binding Unit}" />
+                        </StackPanel>
+                        <c:GaugeView Value="{Binding Value}" Low="{Binding Low}" High="{Binding High}" Text="{Binding Text}" Unit="{Binding Unit}" IsVisible="{Binding IsGauge}" />
+                        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsLamp}">
+                          <Panel Width="16" Height="16">
+                            <Ellipse Fill="{DynamicResource StudioLine}" />
+                            <Ellipse Fill="{DynamicResource StudioGood}" IsVisible="{Binding IsOn}" />
+                          </Panel>
+                          <TextBlock Text="{Binding Text}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel IsVisible="{Binding IsSlider}" Width="230">
+                          <Slider Minimum="{Binding Low}" Maximum="{Binding High}" Value="{Binding Value}" AutomationProperties.Name="{Binding Label}" />
+                          <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Classes="mono" Text="{Binding Text}" /><TextBlock Classes="muted" Text="{Binding Unit}" /></StackPanel>
+                        </StackPanel>
+                        <ToggleSwitch IsChecked="{Binding IsOn}" OnContent="{Binding Text}" OffContent="{Binding Text}" IsVisible="{Binding IsSwitch}" AutomationProperties.Name="{Binding Label}" />
+                        <Button Content="{Binding Label}" IsVisible="{Binding IsButton}" Loaded="OnPanelButtonLoaded" MinWidth="110" MinHeight="36" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
+                      </StackPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </Panel>
+        </DockPanel>
+      </Border>
+
+      <GridSplitter Grid.Row="1" ResizeDirection="Rows" />
+
+      <Border Grid.Row="2" Classes="pane">
+        <DockPanel>
+          <Border DockPanel.Dock="Top" Classes="paneHeader">
+            <DockPanel>
+              <TextBlock Classes="title" Text="Script" Margin="0,0,10,0" />
+              <TextBlock Classes="muted" Text="{Binding ScriptName}" />
+              <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
+                <Button Content="New" Command="{Binding NewScriptCommand}" />
+                <Button Content="Open" Command="{Binding OpenScriptCommand}" />
+                <Button Content="Save" Command="{Binding SaveScriptCommand}" />
+                <Button Classes="primary" Content="Run" Command="{Binding ToggleScriptCommand}" IsVisible="{Binding !IsScriptRunning}" IsEnabled="{Binding !IsScriptCompiling}" ToolTip.Tip="A script has the same rights as you on this computer. Run only scripts you trust." />
+                <Button Classes="stop" Content="Stop" Command="{Binding ToggleScriptCommand}" IsVisible="{Binding IsScriptRunning}" />
+                <c:DetachButton Title="Script" />
+              </StackPanel>
+            </DockPanel>
+          </Border>
+          <Grid RowDefinitions="*,6,110">
+            <TextBox Text="{Binding ScriptSource}" Classes="mono" AcceptsReturn="True" AcceptsTab="True" TextWrapping="NoWrap" BorderThickness="0" VerticalAlignment="Stretch" VerticalContentAlignment="Top" IsReadOnly="{Binding IsScriptRunning}" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Script" />
+            <GridSplitter Grid.Row="1" ResizeDirection="Rows" />
+            <Border Grid.Row="2" BorderBrush="{DynamicResource StudioLine}" BorderThickness="0,1,0,0">
+              <ScrollViewer x:Name="OutputScroll">
+                <ItemsControl ItemsSource="{Binding ScriptOutput}" Margin="10,4">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="sys:String"><SelectableTextBlock Text="{Binding}" FontFamily="{StaticResource StudioMono}" FontSize="12" TextWrapping="Wrap" /></DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </Border>
+          </Grid>
+        </DockPanel>
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>

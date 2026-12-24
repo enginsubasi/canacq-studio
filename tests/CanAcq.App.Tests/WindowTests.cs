@@ -7,6 +7,7 @@ using CanAcq.App.ViewModels;
 using CanAcq.Core.Projects;
 using CanAcq.Core.Protocol;
 using CanAcq.Core.Recording;
+using CanAcq.Core.Transmit;
 
 namespace CanAcq.App.Tests;
 
@@ -302,6 +303,61 @@ public class WindowTests
     });
 
     [Fact]
+    public Task Stimulation_edits_signals_answers_frames_and_runs_a_script() => Ui.Run(async (window, dialogs, folder) =>
+    {
+        var workspace = window.Workspace;
+        workspace.AddDatabase(Ui.SamplePath);
+        dialogs.Messages = d => [d.Messages.First(m => m.Name == "Torque_Command")];
+        await workspace.AddTransmitFromDatabaseAsync();
+        var row = workspace.TransmitRows[0];
+        row.Signals[0].ValueText = "120";
+        Assert.StartsWith("B0 04", row.DataText);
+        row.DataText = "0A 00 00 00 00 00 00 00";
+        Assert.Equal("1.0", row.Signals[0].ValueText);
+        row.Signals[0].Kind = row.Signals[0].Kinds.First(k => k.Value == WaveformKind.Sine);
+        row.Active = true;
+
+        workspace.AddReply();
+        (workspace.ReplyRows[0].WhenText, workspace.ReplyRows[0].Active) = ("Vehicle_Status", true);
+        foreach (var (kind, message, signal, high) in new[]
+        {
+            (PanelElementKind.Gauge, "Vehicle_Status", "VehicleSpeed", 120.0), (PanelElementKind.Lamp, "Vehicle_Status", "VehicleState", 4),
+            (PanelElementKind.Value, "Pack_Status", "PackVoltage", 500), (PanelElementKind.Slider, "Torque_Command", "SpeedLimit", 250),
+            (PanelElementKind.Switch, "Torque_Command", "EnableFlag", 1), (PanelElementKind.Button, "Bench_Request", "RequestCode", 1),
+        }) workspace.AddPanelElement(new PanelElement { Kind = kind, Message = message, Signal = signal, High = high });
+
+        await StartSimulation(workspace, mode: CanMode.Normal);
+        workspace.TransmitEnabled = true;
+        await workspace.ToggleScriptAsync();
+        Assert.True(workspace.IsScriptRunning, string.Join("\n", workspace.ScriptOutput));
+        workspace.PanelElements[3].Value = 100;
+        Assert.Equal("100.00", row.Signals[1].ValueText);
+        await Task.Delay(1500);
+        window.FindControl<TabControl>("Tabs")!.SelectedIndex = 2;
+        Ui.Capture(window, "stimulate");
+        Assert.True(workspace.ReplyRows[0].Rule!.Sent > 20);
+        Assert.Equal("Ready", workspace.PanelElements[1].Text);
+        Assert.True(workspace.PanelElements[1].IsOn);
+        var torque = workspace.Statistics!.Messages.Single(m => m.Last is { Id: 0x101, IsTransmitted: true });
+        Assert.True(torque.Rate > 60);
+
+        dialogs.Files.Enqueue(Path.Combine(folder, "s.cs"));
+        await workspace.SaveScriptAsync();
+        dialogs.Files.Enqueue(Path.Combine(folder, "p.canacq"));
+        await workspace.SaveProjectAsync();
+        workspace.Stop();
+        Assert.False(workspace.IsScriptRunning);
+        workspace.ApplyProject(new ProjectFile());
+        Assert.Empty(workspace.PanelElements);
+        workspace.OpenProject(Path.Combine(folder, "p.canacq"));
+        Assert.Equal(6, workspace.PanelElements.Count);
+        Assert.Equal(WaveformKind.Sine, workspace.TransmitRows[0].Signals[0].Kind.Value);
+        Assert.Equal("Vehicle_Status", workspace.ReplyRows[0].WhenText);
+        Assert.Equal("s.cs", workspace.ScriptName);
+        Assert.False(workspace.IsScriptRunning);
+    });
+
+    [Fact]
     public Task Panes_can_be_detached_and_brought_back() => Ui.Run(async (window, _, _) =>
     {
         await StartSimulation(window.Workspace);
@@ -327,7 +383,7 @@ public class WindowTests
         var databases = window.Workspace.Databases;
         foreach (var dialog in new Window[]
         {
-            new Views.FormulaWindow(databases), new Views.TriggerWindow([], databases),
+            new Views.FormulaWindow(databases), new Views.TriggerWindow([], databases), new Views.PanelElementWindow(databases),
             new Views.PickerWindow("Add signals", [new Views.PickerEntry("A", "b", "", 1)]),
         })
         {

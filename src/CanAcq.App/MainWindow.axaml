@@ -309,6 +309,9 @@
     <TabItem Header="Analyze">
       <v:AnalyzeView x:Name="Analyze" />
     </TabItem>
+    <TabItem Header="Stimulate">
+      <v:StimulateView />
+    </TabItem>
     </TabControl>
   </DockPanel>
 </Window>

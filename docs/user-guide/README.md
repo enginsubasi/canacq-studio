@@ -83,6 +83,33 @@ After a crash, the application offers to recover the interrupted measurement.
 - **Scatter plot** and **Histogram** use the signals of the Data pane and the cycle times of all messages. Point at a mark to read it.
 - **Compare** opens a second recording next to the current data. Tinted rows differ by more than 10% in cycle time or exist only once.
 
+## Stimulate
+
+![Stimulate tab](../images/stimulate.png)
+
+- **Signals** edits a message of the transmit list by signal. A waveform changes the value over time. **Counter** counts transmissions, as many networks expect in an alive counter.
+- **Auto reply** answers a received frame after a delay. A reply must not match the frame it answers.
+- **Panel** shows received signals and controls transmitted ones. Messages that are not active are sent on every change.
+- **Script** runs C# against the measurement. See below.
+
+Nothing here sends while Transmit is off.
+
+### Scripts
+
+A script is one class derived from `MeasurementScript`:
+
+| Member | Purpose |
+|--------|---------|
+| `OnStart`, `OnStop` | Called once |
+| `OnFrame(frame, message)` | Called for every received frame |
+| `OnTimer(name)`, `SetTimer(name, ms)` | Repeated work |
+| `Signal(message, signal)` | Latest received value, NaN before the first |
+| `SendMessage(message, (signal, value), ...)`, `Send(id, bytes)` | Sending |
+| `CreateFrame(message, ...)` | Builds a frame, for example to add a checksum before sending |
+| `Time`, `Log(text)` | Seconds since the start; output |
+
+> A script has the same rights as you on this computer. Run only scripts you trust. Opening a project loads its script but never runs it.
+
 ## Panes
 
 **Detach** shows a pane in its own window, for example on a second screen. Closing that window brings it back.

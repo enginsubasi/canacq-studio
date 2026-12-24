@@ -14,6 +14,7 @@ public sealed record FileKind(string Name, params string[] Patterns)
     /// <summary>All recording formats at once, for opening.</summary>
     public static readonly FileKind AnyRecording = new("CAN recordings", [.. RecordingFormat.All.Select(f => "*" + f.Extension)]);
     public static readonly FileKind Csv = new("Comma-separated values", "*.csv");
+    public static readonly FileKind Script = new("C# script", "*.cs");
     public static readonly FileKind Project = new("CANAcq Studio project", "*.canacq");
 }
 
@@ -28,6 +29,9 @@ public interface IDialogs
 
     Task<IReadOnlyList<(MessageDefinition Message, SignalDefinition Signal)>> PickSignalsAsync(DatabaseSet databases);
     Task<IReadOnlyList<MessageDefinition>> PickMessagesAsync(DatabaseSet databases);
+
+    /// <summary>Asks for a new panel element. Returns null if cancelled.</summary>
+    Task<PanelElement?> EditPanelElementAsync(DatabaseSet databases);
 
     /// <summary>Asks for a formula. Returns null if cancelled.</summary>
     Task<WatchedSignal?> EditFormulaAsync(DatabaseSet databases);

@@ -13,7 +13,8 @@ Development was started by the maintainer on 2026-12-25. This file lets work res
 
 - [x] Phase 1: MVP implemented, see [plan](plan-mvp.md). Open: the live network tests below
 - [x] Phase 2: measurement and analysis. Open: a check of MDF and BLF files with other tools
-- [ ] Phase 3: stimulation and automation
+- [x] Phase 3: stimulation and automation
+- [ ] Phase 4: diagnostics
 
 ## Measured
 
@@ -34,4 +35,4 @@ Development was started by the maintainer on 2026-12-25. This file lets work res
 
 ## Next step
 
-Phase 3: signal-level transmit editing, auto reply, panels, scripting.
+Phase 4: ISO-TP, OBD-2 with a simulated ECU, trouble codes, UDS reading.

@@ -1,0 +1,23 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="CanAcq.App.Views.PanelElementWindow" Title="Add panel element" Width="480" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+  <StackPanel Margin="20" Spacing="12">
+    <Grid ColumnDefinitions="90,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="10">
+      <TextBlock Text="Element" VerticalAlignment="Center" />
+      <ComboBox x:Name="KindBox" Grid.Column="1" HorizontalAlignment="Stretch" />
+      <TextBlock Grid.Row="1" Text="Signal" VerticalAlignment="Center" />
+      <AutoCompleteBox x:Name="SignalBox" Grid.Row="1" Grid.Column="1" FilterMode="Contains" MinimumPrefixLength="0" PlaceholderText="Type part of a name" />
+      <TextBlock Grid.Row="2" Text="Label" VerticalAlignment="Center" />
+      <TextBox x:Name="LabelBox" Grid.Row="2" Grid.Column="1" PlaceholderText="Signal name" />
+      <TextBlock Grid.Row="3" Text="Low" VerticalAlignment="Center" />
+      <TextBox x:Name="LowBox" Grid.Row="3" Grid.Column="1" Classes="mono" />
+      <TextBlock Grid.Row="4" Text="High" VerticalAlignment="Center" />
+      <TextBox x:Name="HighBox" Grid.Row="4" Grid.Column="1" Classes="mono" />
+    </Grid>
+    <TextBlock x:Name="Help" Classes="muted" TextWrapping="Wrap" MinHeight="36" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button x:Name="Accept" Classes="primary" Content="Add" IsDefault="True" Click="OnAccept" MinWidth="80" HorizontalContentAlignment="Center" />
+      <Button Content="Cancel" IsCancel="True" Click="OnCancel" MinWidth="80" HorizontalContentAlignment="Center" />
+    </StackPanel>
+  </StackPanel>
+</Window>

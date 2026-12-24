@@ -16,6 +16,7 @@ An open-source CAN analyzer for the [Waveshare USB-CAN-A](https://www.waveshare.
 - Recording on trigger with time before and after the event; replay to the bus
 - Formulas over signals, scatter plot, histogram, and comparison of two recordings
 - Single and periodic transmission behind a separate transmit switch
+- Signal-level editing with waveforms, auto reply, custom panels, and C# scripts
 - Listens silently by default
 - Recovers measurements after a crash
 

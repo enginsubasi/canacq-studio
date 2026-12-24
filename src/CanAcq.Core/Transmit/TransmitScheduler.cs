@@ -37,8 +37,6 @@ public sealed class TransmitItem
 /// </summary>
 public sealed class TransmitScheduler : IDisposable
 {
-    public static readonly TimeSpan MinimumGap = TimeSpan.FromMicroseconds(600);
-
     private readonly Measurement _measurement;
     private readonly Thread _thread;
     private readonly object _gate = new();

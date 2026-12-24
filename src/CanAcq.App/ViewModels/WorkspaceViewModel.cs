@@ -188,6 +188,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
         UpdateScheduler();
         _scheduler.Start();
         IsRunning = true;
+        RestartReplies();
         if (IsRecording) IsRecording = false;
         if (port.IsSimulated && LoadedDatabases.Count == 0)
             ShowInfo("Simulated traffic. Load samples/EV_sample.dbc to decode it.");
@@ -213,6 +214,8 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
         _measurement = null;
         TransmitEnabled = false;
         StopReplay();
+        StopScript();
+        StopReplies();
         IsRunning = false;
         // Only now is the last frame stored, so the recording is complete.
         StopRecording();
@@ -287,7 +290,13 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
 
     private void AddRow(TransmitRowViewModel row)
     {
+        row.Bind(Databases);
+        row.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(TransmitRowViewModel.IdText) or nameof(TransmitRowViewModel.Extended)) row.Bind(Databases);
+        };
         TransmitRows.Add(row);
+        SelectedTransmitRow ??= row;
         UpdateScheduler();
     }
 
@@ -532,6 +541,8 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
         Databases = new DatabaseSet(LoadedDatabases);
         Trace.Databases = Databases;
         foreach (var signal in Signals) signal.Bind(Databases, Data);
+        foreach (var row in TransmitRows) row.Bind(Databases);
+        foreach (var element in PanelElements) element.Bind(Databases);
         ApplyFilter();
         ContentChanged?.Invoke();
         Tick(force: true);
@@ -631,6 +642,9 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
         Transmit = [.. TransmitRows.Select(r => r.ToEntry())],
         Signals = [.. Signals.Select(s => s.Definition with { Plotted = s.Plotted })],
         Triggers = Triggers,
+        Replies = [.. ReplyRows.Select(r => r.ToEntry())],
+        Panel = [.. PanelElements.Select(p => p.Definition)],
+        Script = ScriptPath ?? "",
         TraceFilter = FilterText,
     };
 
@@ -654,8 +668,9 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
         foreach (var signal in project.Signals) AddSignal(signal);
         Triggers = project.Triggers;
         TransmitRows.Clear();
-        foreach (var entry in project.Transmit) TransmitRows.Add(new TransmitRowViewModel(entry));
+        foreach (var entry in project.Transmit) AddRow(new TransmitRowViewModel(entry));
         UpdateScheduler();
+        ApplyAutomation(project);
         FilterText = project.TraceFilter;
         if (missing.Count > 0) ShowError($"Databases not found: {string.Join(", ", missing.Select(Path.GetFileName))}");
     }
@@ -757,6 +772,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
         if (_recorder?.Failure is not null) StopRecording();
         if (_recorder is TriggeredRecorder triggered) TriggerEvents = triggered.Events;
         RefreshReplay();
+        RefreshAutomation();
         foreach (var signal in Signals) signal.Refresh();
         foreach (var row in TransmitRows) row.Refresh();
     }
