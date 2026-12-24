@@ -4,7 +4,7 @@ An open-source CAN analyzer for the [Waveshare USB-CAN-A](https://www.waveshare.
 
 ![Live measurement with trace, graphics, data, statistics and transmit panes](docs/images/live.png)
 
-> **Status:** early development. Tested with a real adapter in isolated loopback mode, not yet on a live bus. See the [roadmap](docs/specs/2026-12-25-roadmap-design.md).
+> **Status:** early development, version 0.1. The adapter protocol was tested with real hardware in isolated loopback mode. Nothing has been tested on a live bus, a real vehicle, or a real ECU yet; diagnostics and calibration ran only against simulations. See the [roadmap](docs/specs/2026-12-25-roadmap-design.md) and [progress](docs/development/progress.md).
 
 ## Features
 
@@ -18,6 +18,7 @@ An open-source CAN analyzer for the [Waveshare USB-CAN-A](https://www.waveshare.
 - Single and periodic transmission behind a separate transmit switch
 - Signal-level editing with waveforms, auto reply, custom panels, and C# scripts
 - OBD-2 live values, trouble codes, readiness, and VIN over ISO-TP; UDS identifier reading
+- A2L import; measurement and calibration of values, curves, and maps over XCP on CAN
 - Listens silently by default
 - Recovers measurements after a crash
 
@@ -39,7 +40,7 @@ No adapter at hand? Add `-- --demo` to the command to see simulated traffic. The
 |------|----------|
 | [`src/`](src/) | `CanAcq.Core` (protocol, storage, analysis) and `CanAcq.App` (user interface) |
 | [`tests/`](tests/) | Unit, load, UI, and adapter tests |
-| [`samples/`](samples/) | Sample database |
+| [`samples/`](samples/) | Sample DBC and A2L files for the simulations |
 | [`docs/device/`](docs/device/) | Device facts and serial protocol, with hardware measurements |
 | [`docs/specs/`](docs/specs/) | Scope and design documents |
 | [`docs/development/`](docs/development/) | Plans and progress |

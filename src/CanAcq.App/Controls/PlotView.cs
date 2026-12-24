@@ -23,7 +23,7 @@ public sealed class PlotView : Control
 
     private readonly List<Sample> _samples = [];
     private Ink? _ink;
-    private IReadOnlyList<WatchedSignalViewModel> _lanes = [];
+    private IReadOnlyList<IPlotLane> _lanes = [];
     private Point? _pressed;
     private long _pressedFrom;
     private bool _dragging;
@@ -43,7 +43,7 @@ public sealed class PlotView : Control
     private Ink Ink => _ink ??= new Ink(this);
     private double PlotWidth => Math.Max(1, Bounds.Width - Left - Right);
 
-    public void Show(IReadOnlyList<WatchedSignalViewModel> lanes)
+    public void Show(IReadOnlyList<IPlotLane> lanes)
     {
         _lanes = lanes;
         InvalidateVisual();
@@ -88,7 +88,7 @@ public sealed class PlotView : Control
         }
     }
 
-    private void DrawLane(DrawingContext context, WatchedSignalViewModel lane, double top, double height)
+    private void DrawLane(DrawingContext context, IPlotLane lane, double top, double height)
     {
         var plotTop = top + LaneTitle;
         var plotHeight = Math.Max(4, height - LaneTitle - 6);
@@ -138,7 +138,7 @@ public sealed class PlotView : Control
         }
     }
 
-    private void DrawLaneTitle(DrawingContext context, WatchedSignalViewModel lane, double top)
+    private void DrawLaneTitle(DrawingContext context, IPlotLane lane, double top)
     {
         var name = Ink.Text(lane.SignalName, size: 12.5);
         var text = Ink.Text(LaneDetails(lane), "Muted", 12);
@@ -152,7 +152,7 @@ public sealed class PlotView : Control
     }
 
     /// <summary>The latest value, or the values at the cursors and their difference.</summary>
-    public string LaneDetails(WatchedSignalViewModel lane)
+    public string LaneDetails(IPlotLane lane)
     {
         if (!lane.IsAvailable) return lane.Problem;
         var unit = lane.Unit.Length > 0 ? " " + lane.Unit : "";

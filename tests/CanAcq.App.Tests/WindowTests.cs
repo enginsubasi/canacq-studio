@@ -396,6 +396,52 @@ public class WindowTests
     });
 
     [Fact]
+    public Task Calibration_measures_and_writes_only_after_permission() => Ui.Run(async (window, dialogs, folder) =>
+    {
+        var workspace = window.Workspace;
+        Assert.True(workspace.LoadEcuDescription(Path.Combine(Path.GetDirectoryName(Ui.SamplePath)!, "demo_ecu.a2l")), workspace.Message);
+        await StartSimulation(workspace, "sim-xcp", CanMode.Normal);
+        workspace.TransmitEnabled = true;
+        await workspace.ToggleEcuAsync();
+        Assert.True(workspace.IsEcuConnected, workspace.Message);
+        window.FindControl<TabControl>("Tabs")!.SelectedIndex = 4;
+        Ui.Render();
+        workspace.SelectedCharacteristic = workspace.Characteristics.First(c => c.Name == "MAP_TorqueLimit");
+        await Ui.WaitFor(() => workspace.SelectedCharacteristic.Values != null, "the map");
+        var original = workspace.SelectedCharacteristic.Values!.ToArray();
+        Assert.False(await workspace.ChangeSelectedAsync([.. original.Select(v => v * .9)]));
+
+        dialogs.Files.Enqueue(Path.Combine(folder, "first.cancal"));
+        await workspace.SaveCalibrationAsync();
+        await workspace.ToggleWritingAsync();
+        Assert.False(workspace.IsWritingAllowed);
+        dialogs.Answers.Enqueue(0);
+        await workspace.ToggleWritingAsync();
+        Assert.True(workspace.IsWritingAllowed);
+        workspace.CellText = "+5";
+        await window.FindControl<Views.CalibrateView>("Calibrate")!.SetAsync();
+        Assert.Equal(original[0] + 5, workspace.SelectedCharacteristic.Values![0], 6);
+        Assert.True(await workspace.ChangeSelectedAsync([.. original.Select(v => Math.Round(v * .9, 1))]), workspace.Message);
+        await workspace.ToggleEcuMeasurementAsync();
+        Assert.True(workspace.IsEcuMeasuring, workspace.Message);
+        await Task.Delay(2500);
+        Ui.Capture(window, "calibrate");
+        Assert.NotEqual("", workspace.EcuMeasurements[0].ValueText);
+
+        await workspace.UndoCalibrationAsync();
+        await workspace.UndoCalibrationAsync();
+        Assert.False(workspace.SelectedCharacteristic.IsChanged);
+        await workspace.ChangeSelectedAsync([.. original.Select(_ => 7.0)]);
+        dialogs.Files.Enqueue(Path.Combine(folder, "first.cancal"));
+        dialogs.Answers.Enqueue(0);
+        await workspace.LoadCalibrationAsync();
+        Assert.False(workspace.SelectedCharacteristic.IsChanged, workspace.Message);
+        await workspace.ToggleEcuAsync();
+        Assert.False(workspace.IsEcuConnected);
+        Assert.False(workspace.IsWritingAllowed);
+    });
+
+    [Fact]
     public Task Panes_can_be_detached_and_brought_back() => Ui.Run(async (window, _, _) =>
     {
         await StartSimulation(window.Workspace);

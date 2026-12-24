@@ -315,6 +315,9 @@
     <TabItem Header="Diagnose">
       <v:DiagnoseView />
     </TabItem>
+    <TabItem Header="Calibrate">
+      <v:CalibrateView x:Name="Calibrate" />
+    </TabItem>
     </TabControl>
   </DockPanel>
 </Window>

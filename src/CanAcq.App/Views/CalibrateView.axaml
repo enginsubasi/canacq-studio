@@ -1,0 +1,120 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:CanAcq.App.Controls"
+             xmlns:vm="using:CanAcq.App.ViewModels"
+             x:Class="CanAcq.App.Views.CalibrateView" x:DataType="vm:WorkspaceViewModel">
+  <DockPanel Margin="8">
+    <Border DockPanel.Dock="Top" Classes="pane" Margin="0,0,0,8" Padding="12,6">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+          <Button Content="Open A2L" Command="{Binding OpenEcuDescriptionCommand}" />
+          <Button Classes="primary" Command="{Binding ToggleEcuCommand}" IsEnabled="{Binding !IsEcuBusy}">
+            <Panel>
+              <TextBlock Text="Connect" IsVisible="{Binding !IsEcuConnected}" />
+              <TextBlock Text="Disconnect" IsVisible="{Binding IsEcuConnected}" />
+            </Panel>
+          </Button>
+          <Button Command="{Binding ToggleWritingCommand}" IsEnabled="{Binding IsEcuConnected}" ToolTip.Tip="Nothing is written to the ECU before you allow it.">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Ellipse Width="9" Height="9" Fill="{DynamicResource StudioLive}" IsVisible="{Binding IsWritingAllowed}" />
+              <TextBlock Text="Allow writing" IsVisible="{Binding !IsWritingAllowed}" />
+              <TextBlock Text="Writing allowed, click to lock" IsVisible="{Binding IsWritingAllowed}" />
+            </StackPanel>
+          </Button>
+          <Button Content="Save data set" Command="{Binding SaveCalibrationCommand}" IsEnabled="{Binding IsEcuConnected}" />
+          <Button Content="Load data set" Command="{Binding LoadCalibrationCommand}" IsEnabled="{Binding IsEcuConnected}" />
+        </StackPanel>
+        <TextBlock Text="{Binding EcuInformation}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+      </DockPanel>
+    </Border>
+
+    <Grid ColumnDefinitions="280,8,*,8,430">
+      <Border Classes="pane">
+        <DockPanel>
+          <Border DockPanel.Dock="Top" Classes="paneHeader"><TextBlock Classes="title" Text="Parameters" /></Border>
+          <TextBox DockPanel.Dock="Top" Margin="8" PlaceholderText="Search" Text="{Binding ObjectFilter}" AutomationProperties.Name="Search parameters" />
+          <ListBox ItemsSource="{Binding VisibleCharacteristics}" SelectedItem="{Binding SelectedCharacteristic}" Background="Transparent">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:CharacteristicViewModel">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Background="Transparent" ToolTip.Tip="{Binding ToolTip}">
+                  <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"><TextBlock Classes="muted" Text="{Binding State}" /><TextBlock Classes="muted" Text="{Binding Kind}" /></StackPanel>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </Border>
+      <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+
+      <Grid Grid.Column="2" RowDefinitions="*,8,*">
+        <Border Classes="pane">
+          <DockPanel>
+            <Border DockPanel.Dock="Top" Classes="paneHeader">
+              <DockPanel>
+                <TextBlock x:Name="ObjectTitle" Classes="title" Text="Values" Margin="0,0,10,0" />
+                <WrapPanel HorizontalAlignment="Right" ItemSpacing="6" LineSpacing="4" IsEnabled="{Binding IsWritingAllowed}">
+                  <TextBox x:Name="CellBox" Classes="mono" Width="90" Text="{Binding CellText}" KeyDown="OnCellKey" ToolTip.Tip="A number replaces the selected cells. +5, *1.1, and similar change them." AutomationProperties.Name="New value" />
+                  <Button Content="Set" Click="OnSet" />
+                  <Button Content="Interpolate" Click="OnInterpolate" ToolTip.Tip="Fill the selection between its corners" />
+                  <Button Content="Undo" Command="{Binding UndoCalibrationCommand}" />
+                  <Button Content="Restore" Command="{Binding RestoreReferenceCommand}" ToolTip.Tip="Write back the values found when the parameter was first read" />
+                </WrapPanel>
+              </DockPanel>
+            </Border>
+            <Panel>
+              <TextBlock x:Name="GridHint" Classes="hint" Text="Connect, then choose a parameter." />
+              <ScrollViewer HorizontalScrollBarVisibility="Auto" Padding="8"><c:CharacteristicGrid x:Name="Table" HorizontalAlignment="Left" VerticalAlignment="Top" AutomationProperties.Name="Parameter values" /></ScrollViewer>
+            </Panel>
+          </DockPanel>
+        </Border>
+        <GridSplitter Grid.Row="1" ResizeDirection="Rows" />
+        <Border Grid.Row="2" Classes="pane">
+          <DockPanel>
+            <Border DockPanel.Dock="Top" Classes="paneHeader"><TextBlock x:Name="CurveTitle" Classes="title" Text="Curve" /></Border>
+            <c:CurveView x:Name="Curve" AutomationProperties.Name="Curve" />
+          </DockPanel>
+        </Border>
+      </Grid>
+      <GridSplitter Grid.Column="3" ResizeDirection="Columns" />
+
+      <Border Grid.Column="4" Classes="pane">
+        <DockPanel>
+          <Border DockPanel.Dock="Top" Classes="paneHeader">
+            <DockPanel>
+              <TextBlock Classes="title" Text="Measurement" />
+              <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
+                <Button Content="Live" Click="OnLive" />
+                <Button Classes="primary" Command="{Binding ToggleEcuMeasurementCommand}" IsEnabled="{Binding IsEcuConnected}">
+                  <Panel>
+                    <TextBlock Text="Measure" IsVisible="{Binding !IsEcuMeasuring}" />
+                    <TextBlock Text="Stop measuring" IsVisible="{Binding IsEcuMeasuring}" />
+                  </Panel>
+                </Button>
+              </StackPanel>
+            </DockPanel>
+          </Border>
+          <Grid RowDefinitions="*,6,2*">
+            <ScrollViewer>
+              <ItemsControl ItemsSource="{Binding EcuMeasurements}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:EcuMeasurementViewModel">
+                    <Border BorderBrush="{DynamicResource StudioRowLine}" BorderThickness="0,0,0,1" Padding="10,1" Background="Transparent" ToolTip.Tip="{Binding ToolTip}">
+                      <Grid ColumnDefinitions="*,110,60" ColumnSpacing="6">
+                        <CheckBox Content="{Binding SignalName}" IsChecked="{Binding IsSelected}" />
+                        <TextBlock Grid.Column="1" Classes="mono" Text="{Binding ValueText}" VerticalAlignment="Center" TextAlignment="Right" />
+                        <TextBlock Grid.Column="2" Classes="muted" Text="{Binding Unit}" />
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+            <GridSplitter Grid.Row="1" ResizeDirection="Rows" />
+            <Border Grid.Row="2" BorderBrush="{DynamicResource StudioLine}" BorderThickness="0,1,0,0"><c:PlotView x:Name="Plot" AutomationProperties.Name="Measured values" /></Border>
+          </Grid>
+        </DockPanel>
+      </Border>
+    </Grid>
+  </DockPanel>
+</UserControl>

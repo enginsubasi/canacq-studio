@@ -6,8 +6,22 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CanAcq.App.ViewModels;
 
+/// <summary>What the graphics pane needs to draw one lane.</summary>
+public interface IPlotLane
+{
+    string SignalName { get; }
+    string Unit { get; }
+    int ColorIndex { get; }
+    SignalSeries? Series { get; }
+    bool IsStepped { get; }
+    bool IsAvailable { get; }
+    string Problem { get; }
+    string Format(double physical);
+    string FormatNumber(double value);
+}
+
 /// <summary>A signal or formula chosen for the data and graphics panes. It stays listed when its database is missing.</summary>
-public sealed partial class WatchedSignalViewModel(WatchedSignal definition, int colorIndex) : ObservableObject
+public sealed partial class WatchedSignalViewModel(WatchedSignal definition, int colorIndex) : ObservableObject, IPlotLane
 {
     public WatchedSignal Definition { get; } = definition;
     public string MessageName => Definition.Message;

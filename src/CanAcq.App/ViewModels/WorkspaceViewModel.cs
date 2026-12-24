@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CanAcq.App.Services;
 using CanAcq.Core.Analysis;
+using CanAcq.Core.Calibration;
 using CanAcq.Core.Databases;
 using CanAcq.Core.Device;
 using CanAcq.Core.Diagnostics;
@@ -34,6 +35,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
         new("sim", "Simulation, typical load", DemoTraffic.TypicalRate),
         new("sim-full", "Simulation, 21,000 frames/s", 21_000),
         new("sim-obd", "Simulation, OBD-2 vehicle", 400),
+        new("sim-xcp", "Simulation, ECU with XCP", 400),
     ];
 
     private readonly IDialogs _dialogs;
@@ -164,6 +166,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
         var port = SelectedPort!;
         IByteLink link = !port.IsSimulated ? new SerialLink(port.Name, BaudRate)
             : port.Name == "sim-obd" ? CreateObdSimulation(port.SimulatedRate)
+            : port.Name == "sim-xcp" ? CreateXcpSimulation(port.SimulatedRate)
             : DemoTraffic.CreateLink(port.SimulatedRate);
         var bitsPerSecond = config.BitRate.BitsPerSecond();
         var echoes = config.Mode is CanMode.Loopback or CanMode.LoopbackSilent;
@@ -204,6 +207,12 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
         return new SimulatedLink(i => DemoTraffic.Generate(i, i / rate), rate) { Respond = ecu.Receive };
     }
 
+    private static SimulatedLink CreateXcpSimulation(double rate)
+    {
+        var slave = new SimulatedXcpSlave();
+        return new SimulatedLink(i => DemoTraffic.Generate(i, i / rate), rate) { Respond = slave.Receive, Poll = slave.Poll };
+    }
+
     public void Stop()
     {
         if (_measurement is not { } measurement) return;
@@ -227,6 +236,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
         StopScript();
         StopReplies();
         DisconnectVehicle();
+        DropEcu();
         IsRunning = false;
         // Only now is the last frame stored, so the recording is complete.
         StopRecording();
@@ -656,6 +666,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
         Replies = [.. ReplyRows.Select(r => r.ToEntry())],
         Panel = [.. PanelElements.Select(p => p.Definition)],
         Script = ScriptPath ?? "",
+        EcuDescription = Ecu?.Path ?? "",
         TraceFilter = FilterText,
     };
 
@@ -682,6 +693,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
         foreach (var entry in project.Transmit) AddRow(new TransmitRowViewModel(entry));
         UpdateScheduler();
         ApplyAutomation(project);
+        if (project.EcuDescription.Length > 0) LoadEcuDescription(project.EcuDescription);
         FilterText = project.TraceFilter;
         if (missing.Count > 0) ShowError($"Databases not found: {string.Join(", ", missing.Select(Path.GetFileName))}");
     }
@@ -785,6 +797,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
         RefreshReplay();
         RefreshAutomation();
         RefreshDiagnostics();
+        RefreshCalibration();
         foreach (var signal in Signals) signal.Refresh();
         foreach (var row in TransmitRows) row.Refresh();
     }

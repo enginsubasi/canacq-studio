@@ -102,6 +102,9 @@ public sealed record ProjectFile
     public IReadOnlyList<ReplyEntry> Replies { get; init; } = [];
     public IReadOnlyList<PanelElement> Panel { get; init; } = [];
 
+    /// <summary>A2L description of the ECU to calibrate.</summary>
+    public string EcuDescription { get; init; } = "";
+
     /// <summary>Script file. It is loaded with the project but never started automatically.</summary>
     public string Script { get; init; } = "";
 
@@ -112,6 +115,7 @@ public sealed record ProjectFile
         {
             Databases = [.. Databases.Select(d => ToRelative(folder, d))],
             Script = Script.Length > 0 ? ToRelative(folder, Script) : "",
+            EcuDescription = EcuDescription.Length > 0 ? ToRelative(folder, EcuDescription) : "",
         };
         // Write beside the target first, so a failure cannot destroy the existing file.
         var temporary = path + ".tmp";
@@ -138,6 +142,7 @@ public sealed record ProjectFile
         {
             Databases = [.. project.Databases.Select(d => Path.GetFullPath(d, folder))],
             Script = project.Script.Length > 0 ? Path.GetFullPath(project.Script, folder) : "",
+            EcuDescription = project.EcuDescription.Length > 0 ? Path.GetFullPath(project.EcuDescription, folder) : "",
         };
     }
 

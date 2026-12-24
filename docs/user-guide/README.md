@@ -127,6 +127,29 @@ A script is one class derived from `MeasurementScript`:
 
 The port "Simulation, OBD-2 vehicle" lets you try all this without a car.
 
+## Calibrate
+
+![Calibrate tab](../images/calibrate.png)
+
+> Changed parameters act on the running ECU at once. They can move actuators and damage hardware. Use an A2L file that belongs to exactly the software version in the ECU.
+
+1. **Open A2L** loads the description of the ECU. It must contain the XCP on CAN identifiers.
+2. Start in Normal mode, turn on Transmit, and press **Connect**.
+3. Choose a parameter to read it. The underline marks values that differ from those found when the parameter was first read.
+4. **Measure** lets the ECU send the chosen values by itself. If the ECU provides times, they are used instead of arrival times.
+
+Writing stays locked until you press **Allow writing** and confirm. Then:
+
+- Select cells with the mouse or Shift+arrows, type a number, and press Enter. `+5`, `*1.1`, and `/2` change the selected values. Use `*-1` or a plain number for negative steps.
+- **Interpolate** fills the selection between its corners. **Undo** and **Restore** go back.
+- Every write is limited to the range in the A2L file and read back to check it.
+
+**Save data set** stores all parameters. **Load data set** shows how many differ and asks before writing.
+
+Not supported: seed and key, flash programming, fixed measurement lists, CCP, and ECUs that address words.
+
+The port "Simulation, ECU with XCP" works with `samples/demo_ecu.a2l`.
+
 ## Panes
 
 **Detach** shows a pane in its own window, for example on a second screen. Closing that window brings it back.
