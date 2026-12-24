@@ -1,0 +1,268 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:CanAcq.App.Controls"
+        xmlns:vm="using:CanAcq.App.ViewModels"
+        xmlns:db="using:CanAcq.Core.Databases"
+        x:Class="CanAcq.App.MainWindow"
+        x:DataType="vm:WorkspaceViewModel"
+        Title="{Binding Title}" Width="1440" Height="900" MinWidth="900" MinHeight="560">
+  <DockPanel>
+
+    <!-- Menu and connection -->
+    <Border DockPanel.Dock="Top" Classes="paneHeader" Padding="8,4">
+      <StackPanel Spacing="4">
+        <Menu>
+          <MenuItem Header="_File">
+            <MenuItem Header="_Open project..." Command="{Binding OpenProjectCommand}" InputGesture="Ctrl+O" HotKey="Ctrl+O" />
+            <MenuItem x:Name="RecentMenu" Header="_Recent projects" />
+            <MenuItem Header="_Save project" Command="{Binding SaveProjectCommand}" InputGesture="Ctrl+S" HotKey="Ctrl+S" />
+            <MenuItem Header="Save project _as..." Command="{Binding SaveProjectAsCommand}" />
+            <Separator />
+            <MenuItem Header="Open _recording..." Command="{Binding OpenRecordingCommand}" IsEnabled="{Binding IsStopped}" />
+            <MenuItem Header="Save _measurement..." Command="{Binding SaveMeasurementCommand}" />
+            <MenuItem Header="Export _frames as CSV..." Command="{Binding ExportFramesCommand}" />
+            <MenuItem Header="Export s_ignals as CSV..." Command="{Binding ExportSignalsCommand}" />
+            <Separator />
+            <MenuItem Header="E_xit" Click="OnExit" />
+          </MenuItem>
+          <MenuItem Header="_Database">
+            <MenuItem Header="_Add DBC database..." Command="{Binding AddDatabaseCommand}" />
+            <MenuItem x:Name="RemoveDatabaseMenu" Header="_Remove" />
+            <Separator />
+            <MenuItem Header="Add the _sample database" Click="OnAddSample" />
+          </MenuItem>
+          <MenuItem Header="_View">
+            <MenuItem Header="_Light theme" Click="OnLightTheme" ToggleType="Radio" x:Name="LightThemeItem" />
+            <MenuItem Header="_Dark theme (preview)" Click="OnDarkTheme" ToggleType="Radio" x:Name="DarkThemeItem" />
+          </MenuItem>
+          <MenuItem Header="_Help">
+            <MenuItem Header="_Keys and mouse" Click="OnHelp" />
+            <MenuItem Header="_About" Click="OnAbout" />
+          </MenuItem>
+        </Menu>
+        <WrapPanel ItemSpacing="8" LineSpacing="6">
+          <ComboBox x:Name="PortBox" ItemsSource="{Binding Ports}" SelectedItem="{Binding SelectedPort}" MinWidth="200" IsEnabled="{Binding IsStopped}" ToolTip.Tip="Port of the adapter" AutomationProperties.Name="Port" />
+          <Button Content="Refresh" Command="{Binding RefreshPortsCommand}" IsEnabled="{Binding IsStopped}" ToolTip.Tip="Look for ports again" />
+          <ComboBox ItemsSource="{Binding BitRates}" SelectedItem="{Binding SelectedBitRate}" MinWidth="110" IsEnabled="{Binding IsStopped}" ToolTip.Tip="CAN bit rate. A wrong rate in Normal mode can disturb the bus." AutomationProperties.Name="CAN bit rate" />
+          <ComboBox ItemsSource="{Binding Modes}" SelectedItem="{Binding SelectedMode}" MinWidth="230" IsEnabled="{Binding IsStopped}" ToolTip.Tip="CAN mode" AutomationProperties.Name="CAN mode" />
+          <Button Content="Adapter options" IsEnabled="{Binding IsStopped}">
+            <Button.Flyout>
+              <Flyout Placement="Bottom">
+                <Grid ColumnDefinitions="Auto,170" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="12" MaxWidth="360">
+                  <TextBlock Text="Serial baud rate" VerticalAlignment="Center" />
+                  <ComboBox Grid.Column="1" ItemsSource="{Binding BaudRates}" SelectedItem="{Binding BaudRate}" HorizontalAlignment="Stretch" />
+                  <TextBlock Grid.Row="1" Text="Filter ID (hex)" VerticalAlignment="Center" />
+                  <TextBox Grid.Row="1" Grid.Column="1" Classes="mono" Text="{Binding FilterIdText}" />
+                  <TextBlock Grid.Row="2" Text="Mask (hex)" VerticalAlignment="Center" />
+                  <TextBox Grid.Row="2" Grid.Column="1" Classes="mono" Text="{Binding FilterMaskText}" />
+                  <CheckBox Grid.Row="3" Grid.ColumnSpan="2" Content="Receive extended frames only" IsChecked="{Binding ExtendedOnly}" />
+                  <CheckBox Grid.Row="4" Grid.ColumnSpan="2" Content="Retransmit automatically" IsChecked="{Binding AutoRetransmit}" />
+                  <TextBlock Grid.Row="5" Grid.ColumnSpan="2" Classes="muted" TextWrapping="Wrap" Text="Mask bits set to 1 must match the filter. A mask of 0 receives everything." />
+                </Grid>
+              </Flyout>
+            </Button.Flyout>
+          </Button>
+          <Button Classes="primary" Content="Start" Command="{Binding StartStopCommand}" IsVisible="{Binding IsStopped}" HotKey="F5" MinWidth="70" HorizontalContentAlignment="Center" ToolTip.Tip="Start the measurement (F5)" />
+          <Button Classes="stop" Content="Stop" Command="{Binding StartStopCommand}" IsVisible="{Binding IsRunning}" HotKey="Shift+F5" MinWidth="70" HorizontalContentAlignment="Center" ToolTip.Tip="Stop the measurement (Shift+F5)" />
+          <Button Command="{Binding ToggleRecordingCommand}" IsEnabled="{Binding IsRunning}" ToolTip.Tip="Write this measurement to an ASC file, including the part before now">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Ellipse Width="9" Height="9" Fill="{DynamicResource StudioDanger}" />
+              <TextBlock Text="Record" IsVisible="{Binding !IsRecording}" />
+              <TextBlock Text="{Binding RecordingText, StringFormat='Stop recording {0}'}" IsVisible="{Binding IsRecording}" />
+            </StackPanel>
+          </Button>
+          <ToggleButton Classes="transmit" IsChecked="{Binding TransmitEnabled}" IsEnabled="{Binding CanTransmit}" ToolTip.Tip="{Binding TransmitHint}" ToolTip.ShowOnDisabled="True">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Ellipse Width="9" Height="9" Fill="{DynamicResource StudioLive}" IsVisible="{Binding TransmitEnabled}" />
+              <TextBlock Text="Transmit off" IsVisible="{Binding !TransmitEnabled}" />
+              <TextBlock Text="Transmit on" IsVisible="{Binding TransmitEnabled}" />
+            </StackPanel>
+          </ToggleButton>
+        </WrapPanel>
+      </StackPanel>
+    </Border>
+
+    <!-- Status bar -->
+    <Border DockPanel.Dock="Bottom" Classes="paneHeader" BorderThickness="0,1,0,0" MinHeight="28" Padding="12,4">
+      <WrapPanel ItemSpacing="22" LineSpacing="2">
+        <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Classes="muted" Text="Time" /><TextBlock Classes="mono" Text="{Binding TimeText}" /></StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Classes="muted" Text="Frames" /><TextBlock Classes="mono" Text="{Binding FramesText}" /></StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Classes="muted" Text="Frames/s" /><TextBlock Classes="mono" Text="{Binding RateText}" /></StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="6" ToolTip.Tip="Calculated from the frames received, including stuff bits"><TextBlock Classes="muted" Text="Bus load (estimated)" /><TextBlock Classes="mono" Text="{Binding LoadText}" /></StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="6" ToolTip.Tip="How full the serial receive buffer is"><TextBlock Classes="muted" Text="Buffer" /><TextBlock Classes="mono" Text="{Binding BufferText}" /></StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="6" ToolTip.Tip="Overruns reported by the serial driver"><TextBlock Classes="muted" Text="Lost in software" /><TextBlock Classes="mono" Text="{Binding LostText}" /></StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="6" ToolTip.Tip="Packets that arrived incomplete or corrupted"><TextBlock Classes="muted" Text="Damaged" /><TextBlock Classes="mono" Text="{Binding DamagedText}" /></StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="6" ToolTip.Tip="The adapter does not tell when it drops frames"><TextBlock Classes="muted" Text="Lost in adapter" /><TextBlock Classes="mono" Text="not reported" /></StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="6" ToolTip.Tip="Times are taken by this computer. The adapter has no clock."><TextBlock Classes="muted" Text="Timestamps" /><TextBlock Classes="mono" Text="host" /></StackPanel>
+      </WrapPanel>
+    </Border>
+
+    <!-- Messages -->
+    <Border x:Name="MessageBar" DockPanel.Dock="Top" Padding="12,6" IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Content="Dismiss" Command="{Binding ClearMessageCommand}" />
+        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" VerticalAlignment="Center" />
+      </DockPanel>
+    </Border>
+    <Border DockPanel.Dock="Top" Padding="12,6" Background="{DynamicResource StudioWarning}" IsVisible="{Binding InterruptedSessions.Count}">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+          <Button Content="Recover newest" Command="{Binding RecoverCommand}" IsEnabled="{Binding IsStopped}" />
+          <Button Content="Delete all" Command="{Binding DiscardInterruptedCommand}" />
+        </StackPanel>
+        <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding InterruptedSessions.Count, StringFormat='Measurements interrupted by a crash or power loss: {0}'}" />
+      </DockPanel>
+    </Border>
+    <Border DockPanel.Dock="Top" Padding="12,6" Background="{DynamicResource StudioSelection}" IsVisible="{Binding IsBusy}">
+      <StackPanel Orientation="Horizontal" Spacing="12">
+        <TextBlock Text="{Binding BusyText}" VerticalAlignment="Center" />
+        <ProgressBar Width="240" Maximum="1" Value="{Binding BusyProgress}" VerticalAlignment="Center" />
+      </StackPanel>
+    </Border>
+
+    <!-- Panes -->
+    <Grid Margin="8" ColumnDefinitions="*,8,470">
+      <Grid RowDefinitions="*,8,210">
+        <Border Classes="pane">
+          <DockPanel>
+            <Border DockPanel.Dock="Top" Classes="paneHeader">
+              <DockPanel>
+                <TextBlock Classes="title" Text="Trace" Margin="0,0,14,0" />
+                <WrapPanel HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="4">
+                  <TextBox Width="190" Classes="mono" PlaceholderText="Filter: 100-2FF, Motor*, !210" Text="{Binding FilterText}" ToolTip.Tip="IDs in hex, ranges, or message names, separated by commas. ! excludes. rx or tx selects the direction." AutomationProperties.Name="Trace filter" />
+                  <TextBlock Foreground="{DynamicResource StudioDanger}" Text="{Binding FilterError}" VerticalAlignment="Center" MaxWidth="220" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding FilterError}" IsVisible="{Binding FilterError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  <TextBox x:Name="SearchBox" Width="120" Classes="mono" PlaceholderText="Find" Text="{Binding SearchText}" KeyDown="OnSearchKey" ToolTip.Tip="Same syntax as the filter. Enter finds the next match." AutomationProperties.Name="Find in trace" />
+                  <Button Content="Next" Click="OnFindNext" />
+                  <RadioButton Content="Chronological" GroupName="TraceMode" IsChecked="{Binding IsChronological}" />
+                  <RadioButton Content="Fixed position" GroupName="TraceMode" IsChecked="{Binding !IsChronological, Mode=OneWay}" />
+                  <ToggleButton Content="Follow" IsChecked="{Binding #TraceTable.Following}" ToolTip.Tip="Keep the newest frame in view" />
+                  <ToggleButton Content="Pause view" IsChecked="{Binding IsPaused}" ToolTip.Tip="Freeze the display. Capturing continues." />
+                </WrapPanel>
+              </DockPanel>
+            </Border>
+            <c:TraceView x:Name="TraceTable" Model="{Binding Trace}" AutomationProperties.Name="Trace" />
+          </DockPanel>
+        </Border>
+
+        <GridSplitter Grid.Row="1" ResizeDirection="Rows" />
+
+        <Border Grid.Row="2" Classes="pane">
+          <DockPanel>
+            <Border DockPanel.Dock="Top" Classes="paneHeader">
+              <DockPanel>
+                <TextBlock Classes="title" Text="Transmit" />
+                <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
+                  <Button Content="Add message" Command="{Binding AddTransmitRowCommand}" />
+                  <Button Content="Add from database" Command="{Binding AddTransmitFromDatabaseCommand}" />
+                </StackPanel>
+              </DockPanel>
+            </Border>
+            <Panel>
+              <TextBlock Classes="hint" Text="Add messages to send them once or periodically." IsVisible="{Binding !TransmitRows.Count}" />
+              <ScrollViewer HorizontalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding TransmitRows}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:TransmitRowViewModel">
+                      <Border BorderBrush="{DynamicResource StudioRowLine}" BorderThickness="0,0,0,1" Padding="10,4" ToolTip.Tip="{Binding Error}" ToolTip.ServiceEnabled="{Binding !IsValid}">
+                        <Grid ColumnDefinitions="Auto,90,Auto,Auto,150,*,Auto,70,Auto,80,Auto,Auto" ColumnSpacing="8" MinWidth="860">
+                          <CheckBox IsChecked="{Binding Active}" ToolTip.Tip="Send periodically" MinWidth="0" AutomationProperties.Name="Send periodically" />
+                          <TextBox Grid.Column="1" Classes="mono" Text="{Binding IdText}" PlaceholderText="ID (hex)" AutomationProperties.Name="ID" />
+                          <CheckBox Grid.Column="2" Content="Ext" IsChecked="{Binding Extended}" MinWidth="0" ToolTip.Tip="Extended 29-bit ID" />
+                          <CheckBox Grid.Column="3" Content="Remote" IsChecked="{Binding Remote}" MinWidth="0" ToolTip.Tip="Remote frame: requests data. The number of bytes sets the length." />
+                          <TextBox Grid.Column="4" Text="{Binding Name}" PlaceholderText="Name" AutomationProperties.Name="Name" />
+                          <TextBox Grid.Column="5" Classes="mono" Text="{Binding DataText}" PlaceholderText="Data bytes (hex)" AutomationProperties.Name="Data" />
+                          <TextBlock Grid.Column="6" Classes="muted" Text="Cycle (ms)" />
+                          <TextBox Grid.Column="7" Classes="mono" Text="{Binding PeriodText}" PlaceholderText="none" AutomationProperties.Name="Cycle in milliseconds" />
+                          <TextBlock Grid.Column="8" Classes="muted" Text="Sent" ToolTip.Tip="Handed to the adapter. It does not confirm delivery to the bus." />
+                          <TextBlock Grid.Column="9" Classes="mono" Text="{Binding SentText}" VerticalAlignment="Center" TextAlignment="Right" />
+                          <Button Grid.Column="10" Content="Send once" Click="OnSendOnce" IsEnabled="{Binding IsValid}" />
+                          <Button Grid.Column="11" Content="Remove" Click="OnRemoveTransmit" />
+                          <TextBlock Grid.Column="5" Text="{Binding Error}" IsVisible="False" />
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </Panel>
+          </DockPanel>
+        </Border>
+      </Grid>
+
+      <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+
+      <Grid Grid.Column="2" RowDefinitions="5*,8,3*,8,3*">
+        <Border Classes="pane">
+          <DockPanel>
+            <Border DockPanel.Dock="Top" Classes="paneHeader">
+              <DockPanel>
+                <TextBlock Classes="title" Text="Graphics" />
+                <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
+                  <Button x:Name="LiveButton" Content="Live" Click="OnPlotLive" ToolTip.Tip="Follow the newest data" />
+                  <Button Content="Fit" Click="OnPlotFit" ToolTip.Tip="Show the whole measurement (double click)" />
+                  <Button Content="Clear cursors" Click="OnClearCursors" ToolTip.Tip="Click sets cursor 1, Shift+click sets cursor 2" />
+                </StackPanel>
+              </DockPanel>
+            </Border>
+            <TextBlock x:Name="CursorText" DockPanel.Dock="Bottom" Classes="mono" Margin="10,4" FontSize="12" IsVisible="False" />
+            <c:PlotView x:Name="Plot" AutomationProperties.Name="Graphics" />
+          </DockPanel>
+        </Border>
+
+        <GridSplitter Grid.Row="1" ResizeDirection="Rows" />
+
+        <Border Grid.Row="2" Classes="pane">
+          <DockPanel>
+            <Border DockPanel.Dock="Top" Classes="paneHeader">
+              <DockPanel>
+                <TextBlock Classes="title" Text="Data" />
+                <Button HorizontalAlignment="Right" Content="Add signals" Command="{Binding AddSignalsCommand}" />
+              </DockPanel>
+            </Border>
+            <Panel>
+              <TextBlock Classes="hint" Text="Add signals, or double-click a signal in the trace." IsVisible="{Binding !Signals.Count}" />
+              <DockPanel IsVisible="{Binding Signals.Count}">
+                <Grid DockPanel.Dock="Top" ColumnDefinitions="26,16,*,90,54,72,72,30" Margin="10,5,10,3" ColumnSpacing="4">
+                  <TextBlock Grid.Column="2" Classes="muted" FontSize="12" Text="Signal" />
+                  <TextBlock Grid.Column="3" Classes="muted" FontSize="12" Text="Value" TextAlignment="Right" />
+                  <TextBlock Grid.Column="4" Classes="muted" FontSize="12" Text="Unit" />
+                  <TextBlock Grid.Column="5" Classes="muted" FontSize="12" Text="Min" TextAlignment="Right" />
+                  <TextBlock Grid.Column="6" Classes="muted" FontSize="12" Text="Max" TextAlignment="Right" />
+                </Grid>
+                <ScrollViewer>
+                  <ItemsControl ItemsSource="{Binding Signals}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:WatchedSignalViewModel">
+                        <Border BorderBrush="{DynamicResource StudioRowLine}" BorderThickness="0,0,0,1" Padding="10,1" Background="Transparent" ToolTip.Tip="{Binding ToolTip}">
+                          <Grid ColumnDefinitions="26,16,*,90,54,72,72,30" ColumnSpacing="4">
+                            <CheckBox IsChecked="{Binding Plotted}" MinWidth="0" ToolTip.Tip="Show in Graphics" AutomationProperties.Name="Show in Graphics" />
+                            <Border Grid.Column="1" Width="10" Height="10" CornerRadius="2" Loaded="OnSwatchLoaded" />
+                            <TextBlock Grid.Column="2" Text="{Binding SignalName}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Grid.Column="3" Classes="mono" Text="{Binding ValueText}" VerticalAlignment="Center" TextAlignment="Right" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Grid.Column="4" Classes="muted" Text="{Binding Unit}" />
+                            <TextBlock Grid.Column="5" Classes="mono" Text="{Binding MinimumText}" VerticalAlignment="Center" TextAlignment="Right" />
+                            <TextBlock Grid.Column="6" Classes="mono" Text="{Binding MaximumText}" VerticalAlignment="Center" TextAlignment="Right" />
+                            <Button Grid.Column="7" Content="&#x2715;" Padding="4,1" Background="Transparent" Click="OnRemoveSignal" ToolTip.Tip="Remove" AutomationProperties.Name="Remove signal" />
+                          </Grid>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </ScrollViewer>
+              </DockPanel>
+            </Panel>
+          </DockPanel>
+        </Border>
+
+        <GridSplitter Grid.Row="3" ResizeDirection="Rows" />
+
+        <Border Grid.Row="4" Classes="pane">
+          <DockPanel>
+            <Border DockPanel.Dock="Top" Classes="paneHeader"><TextBlock Classes="title" Text="Statistics" /></Border>
+            <c:StatisticsView x:Name="StatisticsTable" AutomationProperties.Name="Statistics" />
+          </DockPanel>
+        </Border>
+      </Grid>
+    </Grid>
+  </DockPanel>
+</Window>

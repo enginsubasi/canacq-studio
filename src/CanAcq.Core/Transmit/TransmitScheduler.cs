@@ -7,9 +7,16 @@ namespace CanAcq.Core.Transmit;
 /// <summary>One entry of the transmit list.</summary>
 public sealed class TransmitItem
 {
+    private readonly object _gate = new();
+    private CanFrame _frame;
     private long _sent;
 
-    public required CanFrame Frame { get; set; }
+    /// <summary>May be changed while the scheduler is running.</summary>
+    public required CanFrame Frame
+    {
+        get { lock (_gate) return _frame; }
+        set { lock (_gate) _frame = value; }
+    }
 
     /// <summary>Zero for messages that are only sent by hand.</summary>
     public double PeriodMs { get; set; }

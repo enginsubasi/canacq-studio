@@ -1,0 +1,74 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Style Selector="Window">
+    <Setter Property="Background" Value="{DynamicResource StudioBackground}" />
+    <Setter Property="Foreground" Value="{DynamicResource StudioText}" />
+    <Setter Property="FontSize" Value="13" />
+  </Style>
+  <Style Selector="Border.pane">
+    <Setter Property="Background" Value="{DynamicResource StudioPane}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StudioLine}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="ClipToBounds" Value="True" />
+  </Style>
+  <Style Selector="Border.paneHeader">
+    <Setter Property="Background" Value="{DynamicResource StudioHeader}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StudioLine}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="Padding" Value="10,4" />
+    <Setter Property="MinHeight" Value="38" />
+  </Style>
+  <Style Selector="TextBlock.title">
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBlock.muted">
+    <Setter Property="Foreground" Value="{DynamicResource StudioMuted}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBlock.mono">
+    <Setter Property="FontFamily" Value="{StaticResource StudioMono}" />
+  </Style>
+  <Style Selector="TextBox.mono">
+    <Setter Property="FontFamily" Value="{StaticResource StudioMono}" />
+  </Style>
+  <Style Selector="TextBlock.hint">
+    <Setter Property="Foreground" Value="{DynamicResource StudioMuted}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="TextAlignment" Value="Center" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Margin" Value="24" />
+  </Style>
+  <Style Selector="Button, ToggleButton, ComboBox, TextBox">
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.primary">
+    <Setter Property="Background" Value="#1f64b4" />
+    <Setter Property="Foreground" Value="#ffffff" />
+  </Style>
+  <Style Selector="Button.primary:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#18528f" />
+    <Setter Property="Foreground" Value="#ffffff" />
+  </Style>
+  <Style Selector="Button.stop">
+    <Setter Property="Background" Value="#b3282d" />
+    <Setter Property="Foreground" Value="#ffffff" />
+  </Style>
+  <Style Selector="Button.stop:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#8f2024" />
+    <Setter Property="Foreground" Value="#ffffff" />
+  </Style>
+  <Style Selector="ToggleButton.transmit:checked /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource StudioTransmitRow}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StudioLive}" />
+    <Setter Property="Foreground" Value="{DynamicResource StudioText}" />
+  </Style>
+  <Style Selector="GridSplitter">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="GridSplitter:pointerover">
+    <Setter Property="Background" Value="{DynamicResource StudioAccent}" />
+  </Style>
+</Styles>

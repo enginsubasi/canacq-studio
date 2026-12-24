@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>CANAcqStudio</AssemblyName>
+    <RootNamespace>CanAcq.App</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <ProjectReference Include="..\CanAcq.Core\CanAcq.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Avalonia's source generators need a newer compiler than the .NET 9.0.200 SDK ships. -->
+    <PackageReference Include="Microsoft.Net.Compilers.Toolset" Version="4.14.0" PrivateAssets="all" />
+    <Content Include="..\..\samples\EV_sample.dbc" Link="samples\EV_sample.dbc" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,54 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Every color of the application is defined here, once per theme. -->
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Light">
+      <SolidColorBrush x:Key="StudioBackground" Color="#e4e7ea" />
+      <SolidColorBrush x:Key="StudioPane" Color="#ffffff" />
+      <SolidColorBrush x:Key="StudioHeader" Color="#f1f3f5" />
+      <SolidColorBrush x:Key="StudioLine" Color="#c9ced3" />
+      <SolidColorBrush x:Key="StudioRowLine" Color="#e9ecef" />
+      <SolidColorBrush x:Key="StudioText" Color="#191919" />
+      <SolidColorBrush x:Key="StudioMuted" Color="#565d64" />
+      <SolidColorBrush x:Key="StudioSelection" Color="#dcebfc" />
+      <SolidColorBrush x:Key="StudioTransmitRow" Color="#fde5d8" />
+      <SolidColorBrush x:Key="StudioWarning" Color="#fdf0cc" />
+      <SolidColorBrush x:Key="StudioAccent" Color="#1f64b4" />
+      <SolidColorBrush x:Key="StudioDanger" Color="#b3282d" />
+      <SolidColorBrush x:Key="StudioGood" Color="#00875f" />
+      <SolidColorBrush x:Key="StudioLive" Color="#f47230" />
+      <SolidColorBrush x:Key="StudioSeries1" Color="#257de0" />
+      <SolidColorBrush x:Key="StudioSeries2" Color="#f47230" />
+      <SolidColorBrush x:Key="StudioSeries3" Color="#00b894" />
+      <SolidColorBrush x:Key="StudioSeries4" Color="#f2a600" />
+      <SolidColorBrush x:Key="StudioSeries5" Color="#ee7fac" />
+      <SolidColorBrush x:Key="StudioSeries6" Color="#008a17" />
+      <SolidColorBrush x:Key="StudioSeries7" Color="#6a4ce2" />
+      <SolidColorBrush x:Key="StudioSeries8" Color="#ec4647" />
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="Dark">
+      <SolidColorBrush x:Key="StudioBackground" Color="#121416" />
+      <SolidColorBrush x:Key="StudioPane" Color="#191919" />
+      <SolidColorBrush x:Key="StudioHeader" Color="#212427" />
+      <SolidColorBrush x:Key="StudioLine" Color="#33373b" />
+      <SolidColorBrush x:Key="StudioRowLine" Color="#26292c" />
+      <SolidColorBrush x:Key="StudioText" Color="#efefef" />
+      <SolidColorBrush x:Key="StudioMuted" Color="#a9afb5" />
+      <SolidColorBrush x:Key="StudioSelection" Color="#1b2836" />
+      <SolidColorBrush x:Key="StudioTransmitRow" Color="#3a2418" />
+      <SolidColorBrush x:Key="StudioWarning" Color="#33270f" />
+      <SolidColorBrush x:Key="StudioAccent" Color="#338ced" />
+      <SolidColorBrush x:Key="StudioDanger" Color="#eb6263" />
+      <SolidColorBrush x:Key="StudioGood" Color="#00a888" />
+      <SolidColorBrush x:Key="StudioLive" Color="#e76624" />
+      <SolidColorBrush x:Key="StudioSeries1" Color="#338ced" />
+      <SolidColorBrush x:Key="StudioSeries2" Color="#e76624" />
+      <SolidColorBrush x:Key="StudioSeries3" Color="#00a888" />
+      <SolidColorBrush x:Key="StudioSeries4" Color="#d28e05" />
+      <SolidColorBrush x:Key="StudioSeries5" Color="#e24d8b" />
+      <SolidColorBrush x:Key="StudioSeries6" Color="#0aac23" />
+      <SolidColorBrush x:Key="StudioSeries7" Color="#9887ef" />
+      <SolidColorBrush x:Key="StudioSeries8" Color="#eb6263" />
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+  <FontFamily x:Key="StudioMono">Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace</FontFamily>
+</ResourceDictionary>
