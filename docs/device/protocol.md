@@ -117,6 +117,30 @@ Also observed:
 
 Not tested: that `0x02` never drives the bus, not even to acknowledge. This needs a second CAN node, and should be done before silent mode is described to users as safe.
 
+### 2026-12-25: frame types, remote frames, filters, transmit rate
+
+All in mode `0x03`, so nothing reached a bus. Results on a live network may differ.
+
+| Question | Result |
+|----------|--------|
+| Frame type `0x01` (standard) | Standard **and** extended frames came back |
+| Frame type `0x02` (extended) | Only extended frames came back |
+| Remote frame with length 4 | Must carry 4 data bytes. Without them the adapter also swallowed the next frame. Data bytes in received remote frames are leftovers from earlier frames |
+| Filter `0x123`, mask `0x7FF` | `0x123` passes |
+| Filter `0x100`, mask `0x7FF` | `0x123` is blocked |
+| Filter `0x120`, mask `0x7F0` | `0x123` passes, so mask bits set to 1 must match |
+| Fixed 20-byte encoding | Output is as documented; the adapter accepted input in both encodings |
+
+Frames sent one at a time, evenly spaced, with 8 data bytes:
+
+| Bit rate | Rates tried | Lost |
+|----------|-------------|------|
+| 250 kbps | 1,000/s | 0 |
+| 500 kbps | 900 to 1,700/s | 0 |
+| 1 Mbps | 1,500 and 2,000/s | 0 |
+
+The same frames written in groups were lost heavily: at 500 kbps, groups of 4 averaging 2,000/s lost half, and larger groups up to 92%. Nothing reported the loss. **Send frames singly and evenly spaced.** These tests say nothing about the receive limit on a live bus.
+
 ## Undocumented
 
 The vendor tool offers these functions, but no source at hand gives their commands:
@@ -129,7 +153,6 @@ The vendor tool offers these functions, but no source at hand gives their comman
 Also unknown:
 
 - Whether the adapter reports bus errors or buffer overflow
-- Whether one configuration receives both standard and extended frames
 - Which settings persist after power loss
 
 Capturing serial traffic between the vendor tool and a real adapter should answer most of these.

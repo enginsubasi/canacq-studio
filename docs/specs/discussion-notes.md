@@ -72,6 +72,7 @@ Device facts are in [`docs/device/`](../device/).
 - **The software cannot remove adapter limits.** No hardware timestamps, a 20-message buffer, no CAN FD, one channel. Precise timing analysis comparable to Vector or ETAS hardware is out of reach.
 - **Silent mode is `0x02`, not `0x01` as the vendor wiki says.** Tested on the maintainer's adapter; that it never drives the bus still needs a second CAN node to confirm.
 - **The adapter gives no feedback** on configuration commands or undelivered frames, at least in the encoding tested. The interface must not show a frame as delivered merely because it was sent.
+- **The adapter silently drops transmitted frames sent in groups.** Sending must be evenly spaced; see the measurements in the protocol document.
 - **Some hardware functions have no documented command**, including bus status and manual bit timing. Exposing them depends on capturing serial traffic from a real adapter.
 - **OBD-2 on CAN needs a transport layer.** Responses longer than one frame use ISO-TP (ISO 15765-2), where the host must send flow control frames in time. Latency over the serial link needs measuring.
 - **OBD-2 requests transmit on a vehicle bus.** Silent mode cannot be used for them. The vendor wiki also notes that the adapter's 120 ohm termination may need to be disconnected on vehicles.
@@ -92,7 +93,7 @@ Device facts are in [`docs/device/`](../device/).
 
 The maintainer expects to connect the adapter to a CAN network on 2026-12-25. No second node is available before that.
 
-The network is the maintainer's own test bench: 500 kbit/s, 11-bit IDs, 8-byte frames, about 2,700 frames/s at about 62% load, up to about 4,300 frames/s at full load. A DBC file exists. It has no extended frames, so mixed reception cannot be tested there without an additional sender.
+The network is the maintainer's own test bench: 500 kbit/s, 11-bit IDs, 8-byte frames, about 2,700 frames/s at about 62% load, up to about 4,300 frames/s at full load. A DBC file exists. It has no extended frames.
 
 Connection order, because the adapter was left in normal mode at 500 kbps and a wrong bit rate in normal mode can disturb a live network:
 
@@ -107,5 +108,4 @@ Tests:
 - **Silent mode does not acknowledge:** power exactly one other node. In normal mode the adapter should receive its frames; in silent mode it should receive none, because an unacknowledged frame ends in an error. On a larger network, other nodes acknowledge and hide the result.
 - **Vendor slowdown cause:** run the vendor tool on the busy network with the normal list and then with "Overlay display", watching CPU and memory. If only the normal list degrades, the display is the cause.
 - **Heavy traffic:** the network can generate close to 100% bus load, which gives a real measurement of adapter frame loss.
-- **Mixed reception:** whether one configuration receives both standard and extended frames.
 - **Undocumented commands:** capture serial traffic from the vendor tool. No second node is needed; a serial monitoring tool must be chosen and installed.
