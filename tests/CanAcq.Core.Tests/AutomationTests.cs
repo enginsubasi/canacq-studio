@@ -8,6 +8,7 @@ using CanAcq.Core.Transmit;
 
 namespace CanAcq.Core.Tests;
 
+[Collection(TimingCollection.Name)]
 public sealed class AutomationTests : IDisposable
 {
     private static readonly DatabaseSet Databases = new([CanDatabase.Parse(DatabaseTests.Sample)]);

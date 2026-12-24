@@ -7,6 +7,7 @@ using Xunit.Abstractions;
 namespace CanAcq.Core.Tests;
 
 /// <summary>Feeds as many frames as one hour of a full 500 kbit/s bus, as fast as possible.</summary>
+[Collection(TimingCollection.Name)]
 public sealed class LongRunTests(ITestOutputHelper output) : IDisposable
 {
     private readonly TempFolder _temp = new();
@@ -16,7 +17,11 @@ public sealed class LongRunTests(ITestOutputHelper output) : IDisposable
     [Fact]
     public void An_hour_of_full_load_needs_little_memory()
     {
+#if DEBUG
+        const int total = 3_000_000; // Unoptimized code would take a minute for the full hour.
+#else
         const int total = 15_500_000;
+#endif
         const double rate = 4300;
         using var data = Dataset.Create(_temp.File("sessions"), "Long run", 500_000, null);
         var speed = new SignalDefinition { Name = "Speed", StartBit = 32, Length = 16, Kind = SignalKind.Signed, Factor = 0.01 };

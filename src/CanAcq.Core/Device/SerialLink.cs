@@ -56,7 +56,11 @@ public sealed class SerialLink : IByteLink
         catch (TimeoutException) { return 0; }
     }
 
-    public void Write(ReadOnlySpan<byte> bytes) => _port.Write(bytes.ToArray(), 0, bytes.Length);
+    public void Write(ReadOnlySpan<byte> bytes)
+    {
+        try { _port.Write(bytes.ToArray(), 0, bytes.Length); }
+        catch (TimeoutException e) { throw new IOException("The adapter does not accept data.", e); }
+    }
 
     public void Dispose()
     {

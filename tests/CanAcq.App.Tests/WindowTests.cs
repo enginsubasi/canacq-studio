@@ -442,6 +442,55 @@ public class WindowTests
     });
 
     [Fact]
+    public Task Dark_theme_reaches_every_tab() => Ui.Run(async (window, _, _) =>
+    {
+        var application = Application.Current!;
+        try
+        {
+            application.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark;
+            AddSampleSignals(window.Workspace);
+            await StartSimulation(window.Workspace);
+            await Task.Delay(1200);
+            var tabs = window.FindControl<TabControl>("Tabs")!;
+            for (var i = 0; i < tabs.ItemCount; i++)
+            {
+                tabs.SelectedIndex = i;
+                Ui.Capture(window, $"dark-{i}");
+            }
+        }
+        finally { application.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Light; }
+    });
+
+    /// <summary>Runs only with an adapter, in mode 0x03, so nothing reaches a connected bus.</summary>
+    [Fact]
+    public Task Adapter_works_through_the_window() => Ui.Run(async (window, dialogs, folder) =>
+    {
+        if (Environment.GetEnvironmentVariable("CANACQ_HARDWARE_PORT") is not { Length: > 0 } port) return;
+        var workspace = window.Workspace;
+        workspace.AddDatabase(Ui.SamplePath);
+        workspace.AddSignal("Torque_Command", "TorqueRequest");
+        dialogs.Messages = d => [d.Messages.First(m => m.Name == "Torque_Command")];
+        await workspace.AddTransmitFromDatabaseAsync();
+        var row = workspace.TransmitRows[0];
+        row.Signals[0].Kind = row.Signals[0].Kinds.First(k => k.Value == WaveformKind.Sine);
+        row.Active = true;
+        await StartSimulation(workspace, port, CanMode.LoopbackSilent);
+        workspace.TransmitEnabled = true;
+        await Task.Delay(3000);
+        workspace.TransmitEnabled = false;
+        await Task.Delay(200);
+        workspace.Tick(force: true);
+        Ui.Capture(window, "adapter");
+        workspace.Stop();
+        workspace.Tick(force: true);
+        var messages = workspace.Data!.Statistics.Snapshot(0).Messages;
+        Assert.InRange(messages.Single(m => m.Last.IsTransmitted).Count, 250, 330);
+        Assert.Equal(messages.Single(m => m.Last.IsTransmitted).Count, messages.Single(m => !m.Last.IsTransmitted).Count);
+        Assert.False(workspace.HasLoss);
+        Assert.False(workspace.MessageIsError, workspace.Message);
+    });
+
+    [Fact]
     public Task Panes_can_be_detached_and_brought_back() => Ui.Run(async (window, _, _) =>
     {
         await StartSimulation(window.Workspace);

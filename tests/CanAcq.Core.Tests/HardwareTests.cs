@@ -9,6 +9,7 @@ namespace CanAcq.Core.Tests;
 /// Runs only when CANACQ_HARDWARE_PORT names a port with an adapter. Uses only mode 0x03,
 /// loopback and silent, so nothing reaches a connected bus.
 /// </summary>
+[Collection(TimingCollection.Name)]
 public sealed class HardwareTests(ITestOutputHelper output) : IDisposable
 {
     private static readonly string? Port = Environment.GetEnvironmentVariable("CANACQ_HARDWARE_PORT");

@@ -64,6 +64,8 @@ The application leaves at least 0.6 ms between frames, because the adapter silen
 - CSV exports use a decimal point and commas in every region.
 - A project (`.canacq`) stores the connection, databases, signals, filter, and transmit list as readable text.
 
+A measurement keeps all frames on disk until it is closed: 24 bytes each, about 230 MB per hour at 2,700 frames per second.
+
 After a crash, the application offers to recover the interrupted measurement.
 
 ### Recording on trigger

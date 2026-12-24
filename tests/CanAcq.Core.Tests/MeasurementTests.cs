@@ -6,6 +6,7 @@ using CanAcq.Core.Transmit;
 
 namespace CanAcq.Core.Tests;
 
+[Collection(TimingCollection.Name)]
 public sealed class MeasurementTests : IDisposable
 {
     private readonly PagedStore<CanFrame> _store =
@@ -46,6 +47,9 @@ public sealed class MeasurementTests : IDisposable
         Assert.True(statistics.WaitUntilCaughtUp(TimeSpan.FromSeconds(5)));
         Assert.Equal(total, statistics.Snapshot(last).Total);
     }
+
+    [Fact]
+    public void Precise_timing_is_available_on_windows() => Assert.Equal(OperatingSystem.IsWindows(), ProcessTiming.KeepPrecise());
 
     [Fact]
     public void Sends_the_configuration_first_and_starts_without_transmit()

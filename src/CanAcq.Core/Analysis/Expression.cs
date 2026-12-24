@@ -136,7 +136,9 @@ public sealed class Expression
         {
             var a = Atom();
             if (!Accept("^")) return a;
+            if (++_depth > MaximumDepth) throw new ExpressionException("The formula is nested too deeply.");
             var b = Unary();
+            _depth--;
             return v => Math.Pow(a(v), b(v));
         }
 

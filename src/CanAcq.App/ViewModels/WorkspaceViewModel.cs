@@ -804,6 +804,20 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
 
     // Helpers
 
+    /// <summary>Records an error nobody handled and tells the user, without stopping anything.</summary>
+    public void ReportUnexpected(Exception error)
+    {
+        var log = Path.Combine(Path.GetDirectoryName(Dataset.DefaultFolder)!, "errors.log");
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(log)!);
+            if (new FileInfo(log) is { Exists: true, Length: > 1_000_000 }) File.Delete(log);
+            File.AppendAllText(log, $"{DateTime.Now:O}\n{error}\n\n");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* The message below still appears. */ }
+        ShowError($"An unexpected error occurred: {error.Message} Details are in {log}. A running measurement continues.");
+    }
+
     [RelayCommand]
     public void ClearMessage() => Message = "";
 

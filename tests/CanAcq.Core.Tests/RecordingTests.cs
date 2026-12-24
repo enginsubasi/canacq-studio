@@ -4,6 +4,7 @@ using CanAcq.Core.Projects;
 using CanAcq.Core.Protocol;
 using CanAcq.Core.Recording;
 using CanAcq.Core.Storage;
+using CanAcq.Core.Transmit;
 
 namespace CanAcq.Core.Tests;
 
@@ -118,7 +119,7 @@ public sealed class RecordingTests : IDisposable
         {
             Connection = new ConnectionSettings { Port = "COM3", Mode = CanMode.Normal, BitRate = CanBitRate.Kbps250 },
             Databases = [_temp.File("ev.dbc")],
-            Transmit = [new TransmitEntry { Name = "Request", Id = "7A0", Data = "01 02", PeriodMs = 10, Active = true }],
+            Transmit = [new TransmitEntry { Name = "Request", Id = "7A0", Data = "01 02", PeriodMs = 10, Active = true, Waveforms = new Dictionary<string, Waveform> { ["Torque"] = new() { Kind = WaveformKind.Sine, High = 5 } } }],
             Signals = [new WatchedSignal { Message = "Motor_Status", Signal = "Torque" }],
             TraceFilter = "100-2FF",
         };
@@ -128,7 +129,8 @@ public sealed class RecordingTests : IDisposable
         var loaded = ProjectFile.Load(path);
         Assert.Equal(project.Connection, loaded.Connection);
         Assert.Equal(project.Databases, loaded.Databases);
-        Assert.Equal(project.Transmit, loaded.Transmit);
+        Assert.Equal(new Waveform { Kind = WaveformKind.Sine, High = 5 }, loaded.Transmit[0].Waveforms["Torque"]);
+        Assert.Equal(project.Transmit, loaded.Transmit.Select(t => t with { Waveforms = project.Transmit[0].Waveforms }));
         Assert.Equal(project.Signals, loaded.Signals);
         Assert.Equal(project.TraceFilter, loaded.TraceFilter);
     }
