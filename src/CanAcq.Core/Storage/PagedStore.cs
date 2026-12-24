@@ -71,6 +71,19 @@ public sealed class PagedStore<T> : IDisposable where T : unmanaged
                 _tail = new T[PageItems];
                 _tailCount = _tailFlushed = 0;
             }
+            Monitor.PulseAll(_gate);
+        }
+    }
+
+    /// <summary>Waits until there are more items than a count, or for a time. Returns whether there are.</summary>
+    public bool WaitForMore(long count, int milliseconds)
+    {
+        lock (_gate)
+        {
+            if (_disposed) return false;
+            if (_fullPages * PageItems + _tailCount > count) return true;
+            Monitor.Wait(_gate, milliseconds);
+            return _fullPages * PageItems + _tailCount > count;
         }
     }
 

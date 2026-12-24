@@ -47,6 +47,9 @@ public abstract class FrameFollower : IDisposable
         GC.SuppressFinalize(this);
     }
 
+    /// <summary>True for followers that answer frames. Others are woken less often, which saves work.</summary>
+    protected virtual bool ReactsImmediately => false;
+
     protected abstract void Process(ReadOnlySpan<CanFrame> frames);
 
     /// <summary>Called when there is nothing new to process.</summary>
@@ -66,7 +69,8 @@ public abstract class FrameFollower : IDisposable
                 {
                     if (_completing) return;
                     OnIdle();
-                    _stop.Wait(15);
+                    if (ReactsImmediately) _frames.WaitForMore(_position, 5);
+                    else _stop.Wait(15);
                     continue;
                 }
                 Process(buffer.AsSpan(0, count));
