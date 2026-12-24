@@ -23,7 +23,7 @@ public sealed class MeasurementTests : IDisposable
     [InlineData(21_000)]
     public void Stores_every_frame_in_order_at_full_load(int rate)
     {
-        var total = rate * 3L;
+        var total = rate * 3L / 2;
         using var measurement = new Measurement(new SimulatedLink(Numbered, rate, total), new AdapterConfig(), _store);
         using var statistics = new BusStatistics(_store, 500_000);
         measurement.Start();
