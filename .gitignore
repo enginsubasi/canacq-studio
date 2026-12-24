@@ -19,3 +19,9 @@ CLAUDE.local.md
 # Logs and temporary files
 *.log
 *.tmp
+
+# .NET
+bin/
+obj/
+TestResults/
+*.user

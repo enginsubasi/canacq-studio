@@ -1,8 +1,8 @@
 # Discussion notes
 
-Running record of scoping discussions and the **primary reference when design starts**. It separates what the maintainer stated from what is only proposed. Not a design and not an approval to build.
+Running record of scoping discussions and the **primary reference when design starts**. It separates what the maintainer stated from what is only proposed. Not a design.
 
-**Gate:** no development until the maintainer explicitly says to start.
+**Gate:** the maintainer started development on 2026-12-25.
 
 ## Stated by the maintainer
 
