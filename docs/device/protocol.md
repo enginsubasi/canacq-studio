@@ -150,6 +150,7 @@ A test bench with five nodes, 500 kbit/s, 2,686 frames/s, about 64% load. Every 
 | Situation | Result |
 |-----------|--------|
 | Silent, 9 min 49 s | 4 of 1,581,765 frames missing, all within 0.1 s. The serial driver reported 3 overruns and one packet was damaged, so the loss was probably between adapter and computer |
+| Silent, 15 min, without the window | 0 of 2,424,984 frames missing, no overrun |
 | Silent, further runs of 50, 25, and 6 s | nothing missing after the start |
 | Normal, 25 s without sending | nothing missing |
 | Normal, sending one 29-bit frame at a time | **received frames go missing around the sent ones** |

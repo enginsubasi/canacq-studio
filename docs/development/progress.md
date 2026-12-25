@@ -30,7 +30,7 @@ Development was started by the maintainer on 2026-12-25. This file lets work res
 
 ## Counter and checksum checks
 
-The checks were compared with frames built by independent C code for a 4-bit counter and an XOR checksum: 5,000 frames without a false alarm, 49 of 49 removed frames counted, 50 of 50 detectable bit errors found. With 3% random losses and uneven arrival the count is exact. On the live bench, 4 of 1,581,765 frames were missing in ten minutes of listening; see [protocol.md](../device/protocol.md#2026-12-25-live-network).
+The checks were compared with frames built by independent C code for a 4-bit counter and an XOR checksum: 5,000 frames without a false alarm, 49 of 49 removed frames counted, 50 of 50 detectable bit errors found. With 3% random losses and uneven arrival the count is exact. On the live bench, 4 of 1,581,765 frames were missing in ten minutes of listening with the window, and 0 of 2,424,984 in 15 minutes without it; see [protocol.md](../device/protocol.md#2026-12-25-live-network).
 
 ## Compared with MATLAB
 
