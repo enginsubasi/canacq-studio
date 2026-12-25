@@ -22,6 +22,7 @@ public sealed class PlotView : Control
     private const double CursorStrip = 16;
 
     private readonly List<Sample> _samples = [];
+    private readonly List<Point> _corners = [];
     private Ink? _ink;
     private IReadOnlyList<IPlotLane> _lanes = [];
     private Point? _pressed;
@@ -113,19 +114,12 @@ public sealed class PlotView : Control
         if (_samples.Count == 0) return;
 
         var pen = new ImmutablePen((IImmutableBrush)Ink.Series(lane.ColorIndex), 1.8, null, PenLineCap.Round, PenLineJoin.Round);
-        var stepped = lane.IsStepped;
+        PlotLine.Build(_samples.Select(sample => new Point(ToX(sample.TimeNs), ToY(sample.Value))), lane.IsStepped, _corners);
         var geometry = new StreamGeometry();
         using (var path = geometry.Open())
         {
-            path.BeginFigure(new Point(ToX(_samples[0].TimeNs), ToY(_samples[0].Value)), false);
-            var previousY = ToY(_samples[0].Value);
-            foreach (var sample in _samples.Skip(1))
-            {
-                var point = new Point(ToX(sample.TimeNs), ToY(sample.Value));
-                if (stepped) path.LineTo(new Point(point.X, previousY));
-                path.LineTo(point);
-                previousY = point.Y;
-            }
+            path.BeginFigure(_corners[0], false);
+            for (var i = 1; i < _corners.Count; i++) path.LineTo(_corners[i]);
             path.EndFigure(false);
         }
         using (context.PushClip(new Rect(Left, plotTop - 2, PlotWidth, plotHeight + 4)))

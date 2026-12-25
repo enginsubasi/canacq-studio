@@ -22,6 +22,8 @@ public sealed class StatisticsView : RowsView
 
     public void Show(IReadOnlyList<MessageStatistics> messages, DatabaseSet databases)
     {
+        // The numbers change less often than the window refreshes.
+        if (ReferenceEquals(messages, _messages) && ReferenceEquals(databases, _databases)) return;
         _messages = messages;
         _databases = databases;
         UpdateRows();
