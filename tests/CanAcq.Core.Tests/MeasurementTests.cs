@@ -135,7 +135,7 @@ public sealed class MeasurementTests : IDisposable
         _store.Read(0, frames);
         var sent = frames.Where(f => f.IsTransmitted).ToArray();
         Assert.Equal(200, sent.Length);
-        Assert.All(sent.Zip(sent.Skip(1)), p => Assert.True(p.Second.TimeNs - p.First.TimeNs > 400_000));
+        Assert.All(sent.Zip(sent.Skip(1)), p => Assert.True(p.Second.TimeNs - p.First.TimeNs >= Measurement.MinimumPause.TotalNanoseconds - 1000));
     }
 
     [Fact]
@@ -156,7 +156,7 @@ public sealed class MeasurementTests : IDisposable
         var count = _store.Read(0, frames);
         var sent = frames.Take(count).Where(f => f.IsTransmitted).ToArray();
         Assert.True(scheduler.Missed > 0);
-        Assert.All(sent.Zip(sent.Skip(1)), p => Assert.True(p.Second.TimeNs - p.First.TimeNs > 500_000));
+        Assert.All(sent.Zip(sent.Skip(1)), p => Assert.True(p.Second.TimeNs - p.First.TimeNs >= Measurement.MinimumPause.TotalNanoseconds - 1000));
         Assert.True(sent.Select(f => f.Id).Distinct().Count() == 10, "Every message gets its turn.");
     }
 }

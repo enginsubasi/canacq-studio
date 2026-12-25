@@ -24,6 +24,7 @@ Development was started by the maintainer on 2026-12-25. This file lets work res
 | Simulated 21,000 frames/s in the real window, 50 s, release build | 10 to 16% of one CPU core, about 210 MB, stable |
 | 15.5 million frames, one hour of a full 500 kbit/s bus | processed at 870,000 frames/s, managed memory grew by 9 MB, 372 MB on disk |
 | Real adapter, mode `0x03`, 1,650 frames/s | 4,965 of 4,965 frames returned, median round trip 1.6 ms |
+| Real adapter, one write | 0.2 ms, up to 45 ms on a busy computer. Frames start 0.6 ms apart and at least 0.3 ms after the previous write ended, about 1,570 frames/s, 12,669 of 12,669 returned |
 | Process killed during a measurement | all frames up to the last second recoverable |
 
 ## Compared with MATLAB
@@ -64,7 +65,7 @@ Decisions to review:
 - Transmitting is limited to about 1,600 frames per second by the adapter.
 - The custom-drawn tables are not readable by screen readers.
 - Tests that use the adapter run only when `CANACQ_HARDWARE_PORT` names its port. They use mode `0x03` only.
-- Run the App tests and the timing tests of the core one after the other, without other load. In parallel, the check for a responsive window fails.
+- Run the App tests and the timing tests of the core one after the other, without other load. Above roughly 60% processor load the checks for a responsive window and for periodic sending fail.
 
 ## Next step
 

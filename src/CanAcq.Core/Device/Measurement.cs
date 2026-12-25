@@ -16,7 +16,11 @@ public sealed class Measurement : IDisposable
     /// <summary>The adapter silently drops frames that arrive in groups; see docs/device/protocol.md.</summary>
     public static readonly TimeSpan MinimumSendGap = TimeSpan.FromMicroseconds(600);
 
+    /// <summary>Shortest time from the end of one write to the start of the next. A usual write takes 0.2 ms, so it costs no speed.</summary>
+    public static readonly TimeSpan MinimumPause = TimeSpan.FromMicroseconds(300);
+
     private static readonly long SendGapTicks = (long)(MinimumSendGap.TotalSeconds * Stopwatch.Frequency);
+    private static readonly long PauseTicks = (long)(MinimumPause.TotalSeconds * Stopwatch.Frequency);
 
     private readonly IByteLink _link;
     private readonly StreamParser _parser = new();
@@ -89,9 +93,12 @@ public sealed class Measurement : IDisposable
                 if (wait > Stopwatch.Frequency / 100) Thread.Sleep(5);
                 else Thread.SpinWait(50);
             }
-            _nextSendTicks = Stopwatch.GetTimestamp() + SendGapTicks;
+            var started = Stopwatch.GetTimestamp();
             _link.Write(bytes[..length]);
-            Append([frame with { Flags = frame.Flags | FrameFlags.Transmitted, TimeNs = NowNs() }]);
+            var time = NowNs();
+            // A busy computer can delay a write, and the next frame would then follow it too closely.
+            _nextSendTicks = Math.Max(started + SendGapTicks, Stopwatch.GetTimestamp() + PauseTicks);
+            Append([frame with { Flags = frame.Flags | FrameFlags.Transmitted, TimeNs = time }]);
         }
     }
 
