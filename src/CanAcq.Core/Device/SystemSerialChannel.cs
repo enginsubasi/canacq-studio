@@ -36,6 +36,8 @@ internal sealed class SystemSerialChannel : ISerialChannel
 
     public void Open()
     {
+        // System.IO.Ports reports a missing device as denied access, which would look like a port in use.
+        if (!File.Exists(_port.PortName)) throw new FileNotFoundException($"{_port.PortName} does not exist.");
         _port.Open();
         _port.DiscardInBuffer();
     }
