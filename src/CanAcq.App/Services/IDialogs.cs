@@ -19,6 +19,7 @@ public sealed record FileKind(string Name, params string[] Patterns)
     public static readonly FileKind Text = new("Text file", "*.txt");
     public static readonly FileKind A2l = new("ASAP2 description", "*.a2l");
     public static readonly FileKind CalibrationSet = new("Calibration data set", "*.cancal");
+    public static readonly FileKind KeyLibrary = new("Key library", "*.dll", "*.so");
     public static readonly FileKind Script = new("C# script", "*.cs");
     public static readonly FileKind Project = new("CANAcq Studio project", "*.canacq");
 }

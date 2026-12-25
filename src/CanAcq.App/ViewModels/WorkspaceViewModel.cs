@@ -34,7 +34,8 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
     [
         new("sim", "Simulation, typical load", DemoTraffic.TypicalRate),
         new("sim-full", "Simulation, 21,000 frames/s", 21_000),
-        new("sim-obd", "Simulation, OBD-2 vehicle", 400),
+        new("sim-obd", "Simulation, vehicle with running engine", 400),
+        new("sim-obd-off", "Simulation, vehicle with ignition only", 400),
         new("sim-xcp", "Simulation, ECU with XCP", 400),
     ];
 
@@ -165,7 +166,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
 
         var port = SelectedPort!;
         IByteLink link = !port.IsSimulated ? new SerialLink(port.Name, BaudRate)
-            : port.Name == "sim-obd" ? CreateObdSimulation(port.SimulatedRate)
+            : port.Name.StartsWith("sim-obd", StringComparison.Ordinal) ? CreateObdSimulation(port.SimulatedRate, engineRunning: port.Name == "sim-obd")
             : port.Name == "sim-xcp" ? CreateXcpSimulation(port.SimulatedRate)
             : DemoTraffic.CreateLink(port.SimulatedRate);
         var bitsPerSecond = config.BitRate.BitsPerSecond();
@@ -201,10 +202,10 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
             ShowInfo("Simulated traffic. Load samples/EV_sample.dbc to decode it.");
     }
 
-    private static SimulatedLink CreateObdSimulation(double rate)
+    private static SimulatedLink CreateObdSimulation(double rate, bool engineRunning)
     {
-        var ecu = new SimulatedEcu();
-        return new SimulatedLink(i => DemoTraffic.Generate(i, i / rate), rate) { Respond = ecu.Receive };
+        SimulatedUnit[] units = [new SimulatedEcu { EngineRunning = engineRunning }, .. SimulatedUdsUnit.Vehicle()];
+        return new SimulatedLink(i => DemoTraffic.Generate(i, i / rate), rate) { Respond = frame => units.SelectMany(u => u.Receive(frame)) };
     }
 
     private static SimulatedLink CreateXcpSimulation(double rate)

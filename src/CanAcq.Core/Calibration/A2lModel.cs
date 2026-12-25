@@ -144,4 +144,10 @@ public sealed record A2lXcpOnCan(uint MasterId, uint SlaveId, bool Extended, int
 
 public sealed record A2lFile(
     string Path, string Module, IReadOnlyList<A2lMeasurement> Measurements, IReadOnlyList<A2lCharacteristic> Characteristics,
-    A2lXcpOnCan? Xcp, bool BigEndian, IReadOnlyList<string> Warnings);
+    A2lXcpOnCan? Xcp, bool BigEndian, IReadOnlyList<string> Warnings)
+{
+    /// <summary>Text in the ECU's memory that tells which software the file belongs to.</summary>
+    public A2lIdentification? Identification { get; init; }
+}
+
+public sealed record A2lIdentification(uint Address, string Text);

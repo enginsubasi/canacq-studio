@@ -362,7 +362,7 @@ public class WindowTests
     public Task Diagnostics_reads_values_and_clears_codes_only_after_confirmation() => Ui.Run(async (window, dialogs, folder) =>
     {
         var workspace = window.Workspace;
-        await StartSimulation(workspace, "sim-obd", CanMode.Normal);
+        await StartSimulation(workspace, "sim-obd-off", CanMode.Normal);
         await workspace.ConnectVehicleAsync();
         Assert.False(workspace.IsVehicleConnected);
         Assert.Contains("Transmit", workspace.Message);
@@ -379,6 +379,12 @@ public class WindowTests
         window.FindControl<TabControl>("Tabs")!.SelectedIndex = 3;
         Ui.Capture(window, "diagnose");
         Assert.All(workspace.Pids.Where(p => p.IsSelected), p => Assert.NotEqual("", p.ValueText));
+        Assert.Equal("P0301", Assert.Single(workspace.FreezeFrames).Code);
+        await workspace.ReadMonitorTestsAsync();
+        Assert.Equal(6, workspace.MonitorTests.Count);
+        dialogs.Files.Enqueue(Path.Combine(folder, "live.csv"));
+        await workspace.SaveLiveValuesAsync();
+        Assert.Contains(File.ReadAllLines(Path.Combine(folder, "live.csv")), l => l.Contains(",Coolant temperature,89,"));
 
         await workspace.ClearCodesAsync();
         Assert.Equal(3, workspace.TroubleCodes.Count);
@@ -394,6 +400,52 @@ public class WindowTests
         await Ui.WaitFor(() => !workspace.IsPolling, "polling to stop");
         workspace.Stop();
         Assert.False(workspace.IsVehicleConnected);
+    });
+
+    [Fact]
+    public Task Control_units_are_found_and_cleared_one_by_one() => Ui.Run(async (window, dialogs, folder) =>
+    {
+        var workspace = window.Workspace;
+        await StartSimulation(workspace, "sim-obd-off", CanMode.Normal);
+        workspace.TransmitEnabled = true;
+        await workspace.ConnectVehicleAsync();
+        await workspace.FindUnitsAsync();
+        Assert.Equal(["01", "02", "03", "15", "17", "19", "5F"], workspace.Units.Select(u => u.Unit.Number));
+        Assert.All(workspace.Units, u => Assert.NotNull(u.Codes));
+        workspace.SelectedUnit = workspace.Units.Single(u => u.Unit.Number == "03");
+        window.FindControl<TabControl>("Tabs")!.SelectedIndex = 3;
+        Ui.Render();
+        var results = window.GetVisualDescendants().OfType<TabControl>().Single(t => t.Name == "Results");
+        results.SelectedIndex = 3;
+        Ui.Capture(window, "units");
+
+        dialogs.Answers.Enqueue(1);
+        await workspace.ClearUnitCodesAsync();
+        Assert.Single(workspace.SelectedUnit.Codes!);
+        dialogs.Answers.Enqueue(0);
+        dialogs.Files.Enqueue(Path.Combine(folder, "units.txt"));
+        await workspace.ClearUnitCodesAsync();
+        Assert.Empty(workspace.SelectedUnit.Codes!);
+        Assert.Single(workspace.Units.Single(u => u.Unit.Number == "17").Codes!);
+        var report = File.ReadAllText(Path.Combine(folder, "units.txt"));
+        Assert.Contains("49421", report);
+        Assert.Contains("extended data 01030228", report);
+    });
+
+    [Fact]
+    public Task Codes_are_not_cleared_while_the_engine_runs() => Ui.Run(async (window, dialogs, _) =>
+    {
+        var workspace = window.Workspace;
+        await StartSimulation(workspace, "sim-obd", CanMode.Normal);
+        workspace.TransmitEnabled = true;
+        await workspace.ConnectVehicleAsync();
+        await workspace.ReadCodesAsync();
+        // An answer waits, but the question must not even be asked.
+        dialogs.Answers.Enqueue(0);
+        await workspace.ClearCodesAsync();
+        Assert.Contains("engine is running", workspace.Message);
+        Assert.Single(dialogs.Answers);
+        Assert.Equal(3, workspace.TroubleCodes.Count);
     });
 
     [Fact]
@@ -419,6 +471,17 @@ public class WindowTests
         dialogs.Answers.Enqueue(0);
         await workspace.ToggleWritingAsync();
         Assert.True(workspace.IsWritingAllowed);
+        Assert.Equal(("Page 0", 2), (workspace.EcuPageText, workspace.EcuEvents.Count));
+        dialogs.Answers.Enqueue(0);
+        await workspace.SwitchPageAsync();
+        Assert.Equal("Page 1", workspace.EcuPageText);
+        dialogs.Answers.Enqueue(0);
+        await workspace.SwitchPageAsync();
+        Assert.Equal("Page 0", workspace.EcuPageText);
+        dialogs.Answers.Enqueue(0);
+        await workspace.StoreCalibrationAsync();
+        Assert.Contains("stored", workspace.Message);
+        Assert.Equal(original, workspace.SelectedCharacteristic.Values!);
         workspace.CellText = "+5";
         await window.FindControl<Views.CalibrateView>("Calibrate")!.SetAsync();
         Assert.Equal(original[0] + 5, workspace.SelectedCharacteristic.Values![0], 6);

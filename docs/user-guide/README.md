@@ -130,18 +130,37 @@ A script is one class derived from `MeasurementScript`:
 
 ![Diagnose tab](../images/diagnose.png)
 
-> Diagnostics sends requests on the vehicle's bus. Use it only with the vehicle parked. If the vehicle's bus is already terminated, switch off the adapter's 120 ohm resistor.
+> Diagnostics sends requests on the vehicle's bus. Use it only with the vehicle parked. See [connecting](../device/diagnostics.md#connecting) for the pins: never connect pin 16.
 
-1. Start in Normal mode with the vehicle's bit rate, usually 500 kbit/s, and turn on Transmit.
-2. **Connect** finds the ECUs, the VIN, and the supported values.
-3. **Read live values** polls the chosen values, about 50 per second in total.
-4. **Read codes** shows stored, pending, and permanent trouble codes.
+### First connection to a vehicle
 
-**Clear codes** erases codes, freeze frames, and readiness results. It asks first and saves a report before anything is sent. This cannot be undone.
+1. With the adapter unplugged from the vehicle, check the cable and switch off the adapter's 120 ohm termination.
+2. Park, switch the ignition on, and leave the engine off.
+3. Choose 500 kbit/s and **Silent**, connect, and press Start. Silence is normal behind a gateway. If the Damaged counter rises, stop and check the bit rate.
+4. Stop, choose **Normal**, start again, and turn on **Transmit**.
+5. **Connect** in the Diagnose tab finds the ECUs, the VIN, the software, and the supported values.
+6. **Read codes**, then **Save report** before changing anything.
 
-**Manufacturer values** reads a UDS data identifier. Writing, actuator tests, and security access are not offered.
+Turn on **Record** before step 5 to keep every frame of the session. The simulations "vehicle with running engine" and "vehicle with ignition only" let you try all of this without a car.
 
-The port "Simulation, OBD-2 vehicle" lets you try all this without a car.
+### OBD-2
+
+- **Read live values** polls the chosen values, six per request if the ECU allows it. The chart below follows them, and **Save values** writes them as CSV.
+- **Read codes** shows stored, pending, and permanent codes, and the freeze frame of the fault that turned on the malfunction lamp. If an ECU does not answer, the list is marked incomplete.
+- **Read test results** shows the ECU's own measurements with their limits, for example misfires per cylinder.
+- **Clear codes** erases codes, freeze frames, and readiness results in all emission-related ECUs. It works only with the engine off and the vehicle standing, asks first, and saves a report before anything is sent. This cannot be undone, and an inspection may fail until the monitors have run again.
+
+### Control units
+
+![Control units](../images/units.png)
+
+**Find units** asks the addresses of Volkswagen Group vehicles and the standard engine addresses, then reads the identification and codes of every unit that answers. This takes about half a minute to two minutes and only reads. Units of other makes appear only if they use the standard addresses.
+
+Codes of Volkswagen Group units appear as decimal numbers, as in other scan tools for these vehicles. Look them up by that number. **Clear codes of this unit** erases the codes of the selected unit only, under the same conditions as above. Codes of faults that still exist come back at once.
+
+**Manufacturer values** reads one UDS data identifier. Coding, adaptation, actuator tests, and security access are not offered.
+
+The report contains the VIN. Remove it before sharing the file.
 
 ## Calibrate
 
@@ -150,19 +169,21 @@ The port "Simulation, OBD-2 vehicle" lets you try all this without a car.
 > Changed parameters act on the running ECU at once. They can move actuators and damage hardware. Use an A2L file that belongs to exactly the software version in the ECU.
 
 1. **Open A2L** loads the description of the ECU. It must contain the XCP on CAN identifiers.
-2. Start in Normal mode, turn on Transmit, and press **Connect**.
-3. Choose a parameter to read it. The underline marks values that differ from those found when the parameter was first read.
-4. **Measure** lets the ECU send the chosen values by itself. If the ECU provides times, they are used instead of arrival times.
+2. Start in Normal mode, turn on Transmit, and press **Connect**. If the A2L file names its software, it is compared with the ECU. If they differ, writing stays locked.
+3. If the ECU is protected, **Unlock** asks for the key library of its manufacturer. The library runs with your rights, so use only one you trust. It must be built for 64-bit programs.
+4. Choose a parameter to read it. The underline marks values that differ from those found when the parameter was first read.
+5. **Measure** lets the ECU send the chosen values by itself, at the event chosen above the list. If the ECU provides times, they are used instead of arrival times. An ECU without measurement lists is asked for each value instead, which is slower.
 
 Writing stays locked until you press **Allow writing** and confirm. Then:
 
 - Select cells with the mouse or Shift+arrows, type a number, and press Enter. `+5`, `*1.1`, and `/2` change the selected values. Use `*-1` or a plain number for negative steps.
 - **Interpolate** fills the selection between its corners. **Undo** and **Restore** go back.
 - Every write is limited to the range in the A2L file and read back to check it.
+- **ECU memory** changes between page 0 and 1, copies page 1 over page 0, and stores the parameters permanently. Which page is the working page depends on the ECU, page 0 is assumed here.
 
 **Save data set** stores all parameters. **Load data set** shows how many differ and asks before writing.
 
-Not supported: seed and key, flash programming, fixed measurement lists, CCP, and ECUs that address words.
+Not supported: flash programming, fixed measurement lists, CCP, and ECUs that address words.
 
 The port "Simulation, ECU with XCP" works with `samples/demo_ecu.a2l`.
 
@@ -175,4 +196,4 @@ The port "Simulation, ECU with XCP" works with `samples/demo_ecu.a2l`.
 - **Bus load (estimated)** is calculated from the frames received. Errors on the bus are not visible to the adapter's protocol and are not included.
 - **Lost in software** counts overruns of the serial driver.
 - **Damaged** counts packets that arrived incomplete.
-- **Lost in adapter** is always "not reported", because the adapter does not tell.
+- **Missing** and **Wrong checksum** come from the counter and checksum checks above.

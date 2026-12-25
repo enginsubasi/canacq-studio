@@ -28,6 +28,7 @@ CANAcq Studio is an open-source interface built specifically for the Waveshare U
 
 - `docs/device/` - device facts and serial protocol distilled from the references; read this first
 - `src/`, `tests/` - application and tests
+- `build/` - packaging script
 - `docs/development/` - implementation plans and progress
 - `docs/specs/` - scope and design documents, named `YYYY-MM-DD-<topic>-design.md`
 - `docs/references/` - source material supplied by the maintainer; see its README
@@ -49,6 +50,8 @@ dotnet build
 dotnet test
 dotnet run --project src/CanAcq.App
 ```
+
+Release: raise `Version` in `Directory.Build.props`, add a section to `CHANGELOG.md`, then push a tag such as `v0.2.0`. The release workflow runs `build/package.sh` and publishes the packages.
 
 `CanAcq.Core` must not depend on the UI. Views poll the core; the core never calls into a view per frame.
 

@@ -9,6 +9,12 @@ ASAP2_VERSION 1 61
       ALIGNMENT_LONG 4
     /end MOD_COMMON
 
+    /begin MOD_PAR "Software"
+      VERSION "1.0"
+      ADDR_EPK 0x200010C0
+      EPK "DEMO_ECU_V1.0"
+    /end MOD_PAR
+
     /begin IF_DATA XCP
       /begin XCP_ON_CAN
         0x0100

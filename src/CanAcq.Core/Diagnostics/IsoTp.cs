@@ -24,8 +24,8 @@ public static class IsoTp
 
     public static int ConsecutiveFrames(int payloadLength) => payloadLength <= 7 ? 0 : (payloadLength - 6 + 6) / 7;
 
-    /// <summary>Tells the sender to continue without further pauses.</summary>
-    public static byte[] FlowControl() => Pad([0x30, 0, 0]);
+    /// <summary>Tells the sender to continue, with a pause of so many milliseconds between frames.</summary>
+    public static byte[] FlowControl(byte pauseMs = 0) => Pad([0x30, 0, pauseMs]);
 
     /// <summary>Pause between consecutive frames that a flow control frame asks for.</summary>
     public static TimeSpan SeparationTime(byte value) => value switch

@@ -9,6 +9,7 @@ namespace CanAcq.Core.Calibration;
 public sealed class XcpException(string message, byte code = 0) : IOException(message)
 {
     public byte Code { get; } = code;
+    public bool IsTimeout { get; init; }
 
     public static string Describe(byte code) => code switch
     {
@@ -27,6 +28,21 @@ public sealed record XcpSlaveInformation(byte Resources, byte Protected, bool Bi
     public bool IsDaqLocked => (Protected & 4) != 0;
 }
 
+/// <summary>A moment in the ECU at which it can send values, usually a cyclic task.</summary>
+public sealed record XcpEvent(ushort Channel, string Name, double CycleMs)
+{
+    public override string ToString() => (Name.Length > 0 ? Name : $"Event {Channel}")
+        + (CycleMs > 0 ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $" ({CycleMs:G4} ms)") : "");
+}
+
+/// <summary>Who uses a calibration page.</summary>
+[Flags]
+public enum XcpPageUser : byte
+{
+    Ecu = 1,
+    Xcp = 2,
+}
+
 /// <summary>One value to measure continuously.</summary>
 public sealed record XcpDaqEntry(uint Address, byte Extension, int Size, Action<long, ReadOnlyMemory<byte>> Received);
 
@@ -43,6 +59,8 @@ public sealed class XcpMaster : FrameFollower
     private readonly BlockingCollection<byte[]> _answers = [];
     private readonly object _commandGate = new();
     private volatile DaqConfiguration? _daq;
+    private CancellationTokenSource? _polling;
+    private Task _pollingTask = Task.CompletedTask;
 
     private sealed record Odt(bool First, int DaqList, (XcpDaqEntry Entry, int Offset)[] Entries, int Bytes);
 
@@ -64,7 +82,13 @@ public sealed class XcpMaster : FrameFollower
         _flags = extended ? FrameFlags.Extended : FrameFlags.None;
     }
 
+    private const int MaximumRepeats = 2;
+
     public TimeSpan Timeout { get; set; } = TimeSpan.FromMilliseconds(500);
+
+    /// <summary>Commands sent again because no answer arrived.</summary>
+    public long Repeats { get; private set; }
+
     public XcpSlaveInformation? Slave { get; private set; }
 
     /// <summary>Off by default. Every write checks this.</summary>
@@ -101,6 +125,7 @@ public sealed class XcpMaster : FrameFollower
         if (Slave == null) return;
         try
         {
+            StopPolling();
             if (_daq != null) StopDaq();
             Command([0xFE]);
         }
@@ -125,22 +150,188 @@ public sealed class XcpMaster : FrameFollower
     /// <summary>Writes to the ECU's memory and reads it back to make sure.</summary>
     public void Write(uint address, byte extension, byte[] data)
     {
-        if (!WritingAllowed) throw new InvalidOperationException("Writing to the ECU is locked.");
+        DemandWriting();
         var chunk = Math.Min(6, Connected().MaxCommand - 2);
         lock (_commandGate)
         {
-            Command([0xF6, 0, 0, extension, .. Address(address)]);
             for (var at = 0; at < data.Length; at += chunk)
             {
                 var count = Math.Min(chunk, data.Length - at);
-                Command([0xF0, (byte)count, .. data.AsSpan(at, count)]);
+                for (var repeat = 0; ; repeat++)
+                {
+                    // Each part gets its own address, so that repeating it after a lost answer writes to the same place.
+                    if (at == 0 || repeat > 0) Command([0xF6, 0, 0, extension, .. Address(address + (uint)at)]);
+                    try
+                    {
+                        Command([0xF0, (byte)count, .. data.AsSpan(at, count)]);
+                        break;
+                    }
+                    catch (XcpException e) when (e.IsTimeout && repeat < MaximumRepeats) { Repeats++; }
+                }
             }
         }
         if (!Read(address, extension, data.Length).AsSpan().SequenceEqual(data))
             throw new XcpException("The ECU holds other values than were written. It may be protected or change the parameter itself.");
     }
 
+    // Access protection
+
+    /// <summary>Unlocks a protected resource with seed and key.</summary>
+    /// <param name="resource">One bit of <see cref="XcpSlaveInformation.Resources"/>.</param>
+    /// <param name="computeKey">Computes the key from the resource and the seed.</param>
+    public void Unlock(byte resource, Func<byte, byte[], byte[]> computeKey)
+    {
+        var chunk = Connected().MaxCommand - 2;
+        lock (_commandGate)
+        {
+            var seed = new List<byte>();
+            for (byte part = 0; ; part = 1)
+            {
+                var answer = Command([0xF8, part, part == 0 ? resource : (byte)0]);
+                var remaining = answer.Length > 1 ? answer[1] : 0;
+                // An empty seed means that the resource is open.
+                if (remaining == 0 && part == 0) break;
+                var count = Math.Min(remaining, Math.Min(chunk, answer.Length - 2));
+                if (count <= 0) throw new XcpException("The ECU sent an incomplete seed.");
+                seed.AddRange(answer.AsSpan(2, count));
+                if (remaining <= count) break;
+            }
+            if (seed.Count > 0)
+            {
+                var key = computeKey(resource, [.. seed]);
+                if (key.Length is 0 or > 255) throw new XcpException("The key has an unusable length.");
+                for (var at = 0; at < key.Length; at += chunk)
+                {
+                    try { Command([0xF7, (byte)(key.Length - at), .. key.AsSpan(at, Math.Min(chunk, key.Length - at))]); }
+                    catch (XcpException e) when (e.Code == 0x25)
+                    {
+                        Slave = null;
+                        throw new XcpException("The ECU refused the key and ended the connection.", e.Code);
+                    }
+                }
+            }
+            var status = Command([0xFD]);
+            Slave = Slave! with { Protected = status.Length > 2 ? status[2] : (byte)0 };
+        }
+        if ((Slave.Protected & resource) != 0) throw new XcpException("The ECU stayed locked.");
+    }
+
+    // Pages and storage
+
+    /// <summary>The number of memory areas with switchable pages. Zero if the ECU has none.</summary>
+    public int ReadSegmentCount()
+    {
+        try { return Command([0xE9]) is { Length: > 1 } answer ? answer[1] : 0; }
+        catch (XcpException e) when (e.Code == 0x20) { return 0; }
+    }
+
+    public byte ReadPage(XcpPageUser user, byte segment = 0) =>
+        Command([0xEA, (byte)user, segment]) is { Length: > 3 } answer ? answer[3] : throw new XcpException("The answer to GET_CAL_PAGE is too short.");
+
+    /// <summary>Selects the page of all segments that the ECU works with and that this connection reads and writes.</summary>
+    public void SelectPage(byte page)
+    {
+        DemandWriting();
+        Command([0xEB, 0x80 | (byte)(XcpPageUser.Ecu | XcpPageUser.Xcp), 0, page]);
+        if (ReadPage(XcpPageUser.Ecu) != page || ReadPage(XcpPageUser.Xcp) != page) throw new XcpException("The ECU did not switch to the page.");
+    }
+
+    public void CopyPage(byte segment, byte from, byte to)
+    {
+        DemandWriting();
+        Command([0xE4, segment, from, segment, to]);
+    }
+
+    /// <summary>Asks the ECU to keep the calibration after a restart and waits until it is done.</summary>
+    public void StoreCalibration(TimeSpan? limit = null)
+    {
+        DemandWriting();
+        Command([0xF9, 0x01, 0, 0]);
+        var clock = Stopwatch.StartNew();
+        while ((Command([0xFD])[1] & 1) != 0)
+        {
+            if (clock.Elapsed > (limit ?? TimeSpan.FromSeconds(10))) throw new XcpException("The ECU did not finish storing the calibration.") { IsTimeout = true };
+            Thread.Sleep(20);
+        }
+    }
+
+    /// <summary>Whether the software identification in the A2L file is found in the ECU. Null if the file has none.</summary>
+    public bool? MatchesSoftware(A2lFile file)
+    {
+        if (file.Identification is not { } id || id.Text.Length == 0) return null;
+        var expected = System.Text.Encoding.Latin1.GetBytes(id.Text);
+        return Read(id.Address, 0, expected.Length).AsSpan().SequenceEqual(expected);
+    }
+
+    // Measurement by asking
+
+    /// <summary>
+    /// Asks for the values again and again, for ECUs without measurement lists. Slower, the times come from this
+    /// computer, and values of one round do not belong to exactly the same moment.
+    /// </summary>
+    public void StartPolling(IReadOnlyList<XcpDaqEntry> entries, TimeSpan interval, Action<Exception> failed)
+    {
+        Connected();
+        StopPolling();
+        var cancel = _polling = new CancellationTokenSource();
+        _pollingTask = Task.Run(() =>
+        {
+            try
+            {
+                while (!cancel.IsCancellationRequested)
+                {
+                    var clock = Stopwatch.StartNew();
+                    foreach (var entry in entries)
+                    {
+                        var data = Read(entry.Address, entry.Extension, entry.Size);
+                        entry.Received(_measurement.ElapsedNs, data);
+                        if (cancel.IsCancellationRequested) return;
+                    }
+                    var rest = interval - clock.Elapsed;
+                    if (rest > TimeSpan.Zero) cancel.Token.WaitHandle.WaitOne(rest);
+                }
+            }
+            catch (Exception e) when (e is IOException or InvalidOperationException) { if (!cancel.IsCancellationRequested) failed(e); }
+        });
+    }
+
+    public void StopPolling()
+    {
+        _polling?.Cancel();
+        // Not waiting when called from the polling itself, which ends right after.
+        if (Task.CurrentId != _pollingTask.Id) _pollingTask.Wait(TimeSpan.FromSeconds(3));
+        _polling = null;
+    }
+
     // Measurement lists
+
+    /// <summary>The events the ECU offers. Empty if it does not describe them.</summary>
+    public IReadOnlyList<XcpEvent> ReadEvents()
+    {
+        var events = new List<XcpEvent>();
+        if (!Connected().HasDaq) return events;
+        try
+        {
+            var count = Word(Command([0xDA]).AsSpan(4));
+            for (var channel = 0; channel < Math.Min(count, 64); channel++)
+            {
+                lock (_commandGate)
+                {
+                    var answer = Command([0xD7, 0, .. Word(channel)]);
+                    var name = new List<byte>();
+                    // The name follows at the address the ECU has just set.
+                    while (name.Count < answer[3])
+                    {
+                        var part = Math.Min(7, answer[3] - name.Count);
+                        name.AddRange(Command([0xF5, (byte)part]).AsSpan(1, part));
+                    }
+                    events.Add(new XcpEvent((ushort)channel, System.Text.Encoding.Latin1.GetString([.. name]).TrimEnd('\0'), answer[4] * Math.Pow(10, answer[5]) / 1e6));
+                }
+            }
+        }
+        catch (XcpException e) when (e.Code == 0x20) { }
+        return events;
+    }
 
     /// <summary>Lets the ECU send values by itself on one of its events.</summary>
     public void StartDaq(IReadOnlyList<XcpDaqEntry> entries, ushort eventChannel, byte prescaler = 1)
@@ -252,9 +443,29 @@ public sealed class XcpMaster : FrameFollower
         return ecuNs + daq.OffsetNs;
     }
 
+    protected override void OnStopped() => _polling?.Cancel();
+
+    private void DemandWriting()
+    {
+        if (!WritingAllowed) throw new InvalidOperationException("Writing to the ECU is locked.");
+    }
+
     private XcpSlaveInformation Connected() => Slave ?? throw new InvalidOperationException("Connect to the ECU first.");
 
+    /// <summary>Commands whose effect does not change when they are sent twice.</summary>
+    private static bool IsRepeatable(byte command) => command is 0xFF or 0xFD or 0xF6 or 0xF4 or 0xEA or 0xE9 or 0xDA or 0xD9 or 0xD7;
+
     private byte[] Command(byte[] command)
+    {
+        for (var repeat = 0; ; repeat++)
+        {
+            try { return Exchange(command); }
+            // The adapter may miss an answer that arrives right after sending.
+            catch (XcpException e) when (e.IsTimeout && repeat < MaximumRepeats && IsRepeatable(command[0])) { Repeats++; }
+        }
+    }
+
+    private byte[] Exchange(byte[] command)
     {
         lock (_commandGate)
         {
@@ -263,7 +474,7 @@ public sealed class XcpMaster : FrameFollower
             command.CopyTo(padded, 0);
             _measurement.Send(CanFrame.Create(_masterId, padded, _flags));
             var clock = Stopwatch.StartNew();
-            if (!_answers.TryTake(out var answer, Timeout)) throw new XcpException($"The ECU did not answer within {clock.ElapsedMilliseconds} ms.");
+            if (!_answers.TryTake(out var answer, Timeout)) throw new XcpException($"The ECU did not answer within {clock.ElapsedMilliseconds} ms.") { IsTimeout = true };
             if (answer[0] == 0xFF) return answer;
             var code = answer.Length > 1 ? answer[1] : (byte)0xFF;
             throw new XcpException(XcpException.Describe(code) + $" (command 0x{command[0]:X2})", code);

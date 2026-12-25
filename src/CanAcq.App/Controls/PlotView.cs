@@ -107,7 +107,8 @@ public sealed class PlotView : Control
             var value = lowTick + tick * step;
             var y = Math.Round(ToY(value)) + .5;
             context.DrawLine(Ink.Pen("Line"), new Point(Left, y), new Point(Left + PlotWidth, y));
-            if (_samples.Count == 0) continue;
+            // In a very low lane the numbers would cover each other.
+            if (_samples.Count == 0 || plotHeight < 16) continue;
             var label = Ink.Text(AxisTicks.Format(value, step), "Muted", 11.5);
             context.DrawText(label, new Point(Math.Max(0, Left - 8 - label.Width), y - label.Height / 2));
         }

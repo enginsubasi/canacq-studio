@@ -61,7 +61,7 @@ public static class A2lReader
 
         return new A2lFile(path, module.Word(0),
             [.. measurements.OrderBy(m => m.Name, StringComparer.OrdinalIgnoreCase)], [.. characteristics.OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase)],
-            FindXcp(module), bigEndian, warnings);
+            FindXcp(module), bigEndian, warnings) { Identification = FindIdentification(module.All("MOD_PAR").FirstOrDefault()) };
 
         void Try(Block block, Action read)
         {
@@ -209,6 +209,12 @@ public static class A2lReader
             default: return basis with { IsSupported = false };
         }
     }
+
+    private static A2lIdentification? FindIdentification(Block? parameters) =>
+        parameters?.After("ADDR_EPK", 1, 1) is { } address && parameters.After("EPK", 1, 1) is { } text
+        && address[0].StartsWith("0x", StringComparison.OrdinalIgnoreCase)
+        && uint.TryParse(address[0].AsSpan(2), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var value)
+            ? new A2lIdentification(value, text[0]) : null;
 
     private static A2lXcpOnCan? FindXcp(Block module)
     {

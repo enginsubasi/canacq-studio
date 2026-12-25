@@ -20,9 +20,10 @@ public sealed class CalibrationTests : IDisposable
 
     private static A2lCharacteristic Characteristic(string name) => File.Characteristics.Single(c => c.Name == name);
 
-    private XcpMaster Connect()
+    private XcpMaster Connect(SimulatedXcpSlave? other = null)
     {
-        var link = new SimulatedLink(i => DemoTraffic.Generate(i, i / 1000.0), 1000) { Respond = _slave.Receive, Poll = _slave.Poll };
+        var slave = other ?? _slave;
+        var link = new SimulatedLink(i => DemoTraffic.Generate(i, i / 1000.0), 1000) { Respond = slave.Receive, Poll = slave.Poll };
         var measurement = new Measurement(link, new AdapterConfig { Mode = CanMode.Normal }, _temp.Store());
         var master = new XcpMaster(measurement, File.Xcp!.MasterId, File.Xcp.SlaveId, File.Xcp.Extended);
         _open.AddRange([measurement, master]);
@@ -155,6 +156,119 @@ public sealed class CalibrationTests : IDisposable
         var error = Assert.Throws<XcpException>(() => new CharacteristicAccess(master).Write(Characteristic("PAR_RampUp"), [500]));
         Assert.Contains("seed and key", error.Message);
         Assert.Throws<XcpException>(() => master.Read(0x1234, 0, 4));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(6)]
+    [InlineData(20)]
+    public void Seed_and_key_unlock_calibration(int seedLength)
+    {
+        var master = Connect(new SimulatedXcpSlave { IsLocked = true, SeedLength = seedLength });
+        byte[] seen = [];
+        master.Unlock(1, (resource, seed) => SimulatedXcpSlave.ComputeKey(resource, seen = seed));
+        Assert.Equal(seedLength, seen.Length);
+        Assert.False(master.Slave!.IsCalibrationLocked);
+        master.WritingAllowed = true;
+        Assert.Equal([500], new CharacteristicAccess(master).Write(Characteristic("PAR_RampUp"), [500]).Select(v => Math.Round(v, 6)));
+        // An open resource needs no key.
+        master.Unlock(1, (_, _) => throw new InvalidOperationException());
+    }
+
+    [Fact]
+    public void A_wrong_key_is_explained()
+    {
+        _slave.IsLocked = true;
+        var master = Connect();
+        Assert.Contains("refused the key", Assert.Throws<XcpException>(() => master.Unlock(1, (_, seed) => seed)).Message);
+        Assert.Null(master.Slave);
+    }
+
+    [Fact]
+    public void Pages_are_switched_copied_and_stored()
+    {
+        var master = Connect();
+        var access = new CharacteristicAccess(master);
+        var idle = Characteristic("PAR_IdleSpeed");
+        Assert.Equal(1, master.ReadSegmentCount());
+        Assert.Throws<InvalidOperationException>(() => master.SelectPage(1));
+        Assert.Throws<InvalidOperationException>(() => master.StoreCalibration());
+        master.WritingAllowed = true;
+        access.Write(idle, [900]);
+        master.SelectPage(1);
+        Assert.Equal((1, 850.0), (master.ReadPage(XcpPageUser.Xcp), access.Read(idle).Values[0]));
+        Assert.Throws<XcpException>(() => access.Write(idle, [910]));
+        master.SelectPage(0);
+        Assert.Equal(900, access.Read(idle).Values[0]);
+        master.StoreCalibration();
+        Assert.Equal(_slave.ReadParameters(0, 512), _slave.Stored);
+        master.CopyPage(0, 1, 0);
+        Assert.Equal(850, access.Read(idle).Values[0]);
+        Assert.Throws<XcpException>(() => master.SelectPage(5));
+    }
+
+    [Fact]
+    public void Software_is_compared_with_the_description()
+    {
+        var master = Connect();
+        Assert.True(master.MatchesSoftware(File));
+        Assert.False(master.MatchesSoftware(File with { Identification = File.Identification! with { Text = "DEMO_ECU_V2.0" } }));
+        Assert.Null(master.MatchesSoftware(File with { Identification = null }));
+    }
+
+    [Fact]
+    public void Events_are_listed_and_set_the_rate()
+    {
+        var master = Connect();
+        Assert.Equal([new XcpEvent(0, "Control", 10), new XcpEvent(1, "Slow", 100)], master.ReadEvents());
+        var times = new List<long>();
+        var counter = File.Measurements.Single(m => m.Name == "CycleCounter");
+        master.StartDaq([new XcpDaqEntry(counter.Address, 0, 4, (time, _) => { lock (times) times.Add(time); })], 1);
+        Thread.Sleep(1000);
+        master.StopDaq();
+        lock (times) Assert.InRange(times.Count, 8, 12);
+    }
+
+    [Fact]
+    public void An_ecu_without_measurement_lists_is_asked_repeatedly()
+    {
+        var master = Connect(new SimulatedXcpSlave { HasDaq = false });
+        Assert.Empty(master.ReadEvents());
+        var values = new List<double>();
+        var idle = Characteristic("PAR_IdleSpeed");
+        master.StartPolling([new XcpDaqEntry(idle.Address, 0, 4, (_, b) => { lock (values) values.Add(idle.Type.Read(b.Span, false)); })], TimeSpan.FromMilliseconds(20), e => Assert.Fail(e.Message));
+        Thread.Sleep(600);
+        master.StopPolling();
+        lock (values)
+        {
+            Assert.InRange(values.Count, 10, 35);
+            Assert.All(values, v => Assert.Equal(850, v));
+        }
+    }
+
+    [Fact]
+    public void Lost_answers_do_not_disturb_reading_and_writing()
+    {
+        var slave = new SimulatedXcpSlave();
+        var master = Connect(slave);
+        master.Timeout = TimeSpan.FromMilliseconds(40);
+        slave.Loses = n => n % 7 == 6;
+        master.WritingAllowed = true;
+        var access = new CharacteristicAccess(master);
+        var map = Characteristic("MAP_TorqueLimit");
+        double[] wanted = [.. access.Read(map).Values.Select(v => Math.Round(v / 2, 1))];
+        access.Write(map, wanted);
+        Assert.Equal(wanted, access.Read(map).Values.Select(v => Math.Round(v, 6)));
+        Assert.True(master.Repeats > 0);
+        slave.Loses = null;
+    }
+
+    [Fact]
+    public void Files_that_are_no_key_library_are_refused()
+    {
+        System.IO.File.WriteAllText(_temp.File("key.dll"), "no library");
+        Assert.Throws<IOException>(() => new SeedKeyLibrary(_temp.File("key.dll")));
+        Assert.Throws<IOException>(() => new SeedKeyLibrary(_temp.File("missing.dll")));
     }
 
     [Fact]

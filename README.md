@@ -4,7 +4,7 @@ An open-source CAN analyzer for the [Waveshare USB-CAN-A](https://www.waveshare.
 
 ![Live measurement with trace, graphics, data, statistics and transmit panes](docs/images/live.png)
 
-> **Status:** early development, version 0.1. The adapter protocol was tested with real hardware in isolated loopback mode. Nothing has been tested on a live bus, a real vehicle, or a real ECU yet; diagnostics and calibration ran only against simulations. See the [roadmap](docs/specs/2026-12-25-roadmap-design.md) and [progress](docs/development/progress.md).
+> **Status:** beta, version 0.2. Listening was tested with real hardware on a live 500 kbit/s network: 2.4 million frames without a loss. Diagnostics and calibration ran only against simulations, not yet with a real vehicle or ECU. See the [changelog](CHANGELOG.md), [roadmap](docs/specs/2026-12-25-roadmap-design.md), and [progress](docs/development/progress.md).
 
 ## Features
 
@@ -17,12 +17,18 @@ An open-source CAN analyzer for the [Waveshare USB-CAN-A](https://www.waveshare.
 - Formulas over signals, scatter plot, histogram, and comparison of two recordings
 - Single and periodic transmission behind a separate transmit switch
 - Signal-level editing with waveforms, auto reply, custom panels, and C# scripts
-- OBD-2 live values, trouble codes, readiness, and VIN over ISO-TP; UDS identifier reading
-- A2L import; measurement and calibration of values, curves, and maps over XCP on CAN
+- OBD-2 live values, trouble codes, freeze frames, test results, readiness, and VIN over ISO-TP
+- UDS: finds the control units of Volkswagen Group vehicles, reads and clears their trouble codes
+- A2L import; measurement and calibration of values, curves, and maps over XCP on CAN, with seed and key, pages, and permanent storage
+- Finds missing frames and wrong checksums from the counters in the messages, with a report
 - Listens silently by default
 - Recovers measurements after a crash
 
-The adapter has no clock, so timestamps come from the computer. It does not report frames it drops.
+The adapter has no clock, so timestamps come from the computer. It does not report frames it drops, and it misses some received frames while sending on a busy bus.
+
+## Download
+
+Packages for Windows and Linux are on the [releases page](https://github.com/enginsubasi/canacq-studio/releases). Unpack and start `CANAcqStudio`; .NET is included. Windows also needs the CH341SER driver from the Waveshare wiki. The packages are not signed, so Windows may warn at the first start. The Linux package has not been tried with an adapter.
 
 ## Run from source
 

@@ -14,12 +14,25 @@
               <TextBlock Text="Disconnect" IsVisible="{Binding IsEcuConnected}" />
             </Panel>
           </Button>
+          <Button Content="Unlock..." Command="{Binding UnlockEcuCommand}" IsVisible="{Binding IsEcuLocked}" ToolTip.Tip="The ECU is protected with seed and key." />
           <Button Command="{Binding ToggleWritingCommand}" IsEnabled="{Binding IsEcuConnected}" ToolTip.Tip="Nothing is written to the ECU before you allow it.">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <Ellipse Width="9" Height="9" Fill="{DynamicResource StudioLive}" IsVisible="{Binding IsWritingAllowed}" />
               <TextBlock Text="Allow writing" IsVisible="{Binding !IsWritingAllowed}" />
               <TextBlock Text="Writing allowed, click to lock" IsVisible="{Binding IsWritingAllowed}" />
             </StackPanel>
+          </Button>
+          <Button Content="ECU memory" IsEnabled="{Binding IsWritingAllowed}" ToolTip.Tip="Pages and permanent storage. Allow writing first." ToolTip.ShowOnDisabled="True">
+            <Button.Flyout>
+              <Flyout Placement="Bottom">
+                <StackPanel Spacing="8" Width="250">
+                  <TextBlock Classes="muted" Text="{Binding EcuPageText, StringFormat='In use: {0}'}" IsVisible="{Binding HasEcuPages}" />
+                  <Button HorizontalAlignment="Stretch" Content="Switch between page 0 and 1" Command="{Binding SwitchPageCommand}" IsVisible="{Binding HasEcuPages}" />
+                  <Button HorizontalAlignment="Stretch" Content="Copy page 1 to page 0" Command="{Binding CopyReferencePageCommand}" IsVisible="{Binding HasEcuPages}" />
+                  <Button HorizontalAlignment="Stretch" Content="Store permanently in the ECU" Command="{Binding StoreCalibrationCommand}" />
+                </StackPanel>
+              </Flyout>
+            </Button.Flyout>
           </Button>
           <Button Content="Save data set" Command="{Binding SaveCalibrationCommand}" IsEnabled="{Binding IsEcuConnected}" />
           <Button Content="Load data set" Command="{Binding LoadCalibrationCommand}" IsEnabled="{Binding IsEcuConnected}" />
@@ -85,6 +98,7 @@
               <TextBlock Classes="title" Text="Measurement" />
               <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
                 <Button Content="Live" Click="OnLive" />
+                <Button Content="Save" Command="{Binding SaveEcuMeasurementCommand}" ToolTip.Tip="Save the measured values as CSV" />
                 <Button Classes="primary" Command="{Binding ToggleEcuMeasurementCommand}" IsEnabled="{Binding IsEcuConnected}">
                   <Panel>
                     <TextBlock Text="Measure" IsVisible="{Binding !IsEcuMeasuring}" />
@@ -94,6 +108,10 @@
               </StackPanel>
             </DockPanel>
           </Border>
+          <DockPanel DockPanel.Dock="Top" Margin="12,6" IsVisible="{Binding EcuEvents.Count}">
+            <TextBlock Classes="muted" Text="Sent by the ECU at" VerticalAlignment="Center" Margin="0,0,10,0" />
+            <ComboBox ItemsSource="{Binding EcuEvents}" SelectedItem="{Binding SelectedEcuEvent}" IsEnabled="{Binding !IsEcuMeasuring}" HorizontalAlignment="Stretch" AutomationProperties.Name="Measurement event" />
+          </DockPanel>
           <Grid RowDefinitions="*,6,2*">
             <ScrollViewer>
               <ItemsControl ItemsSource="{Binding EcuMeasurements}">

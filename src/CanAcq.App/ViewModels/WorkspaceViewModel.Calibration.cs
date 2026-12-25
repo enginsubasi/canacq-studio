@@ -71,6 +71,7 @@ public sealed partial class WorkspaceViewModel
 {
     private XcpMaster? _xcp;
     private CharacteristicAccess? _access;
+    private bool _softwareDiffers;
 
     [ObservableProperty] private A2lFile? _ecu;
     [ObservableProperty] private string _ecuInformation = "Open the A2L description of your ECU.";
@@ -81,6 +82,11 @@ public sealed partial class WorkspaceViewModel
     [ObservableProperty] private string _objectFilter = "";
     [ObservableProperty] private CharacteristicViewModel? _selectedCharacteristic;
     [ObservableProperty] private string _cellText = "";
+    [ObservableProperty] private bool _isEcuLocked;
+    [ObservableProperty] private bool _hasEcuPages;
+    [ObservableProperty] private string _ecuPageText = "";
+    [ObservableProperty] private IReadOnlyList<XcpEvent> _ecuEvents = [];
+    [ObservableProperty] private XcpEvent? _selectedEcuEvent;
 
     public IReadOnlyList<CharacteristicViewModel> Characteristics { get; private set; } = [];
     public IReadOnlyList<EcuMeasurementViewModel> EcuMeasurements { get; private set; } = [];
@@ -151,7 +157,16 @@ public sealed partial class WorkspaceViewModel
         }
         var xcp = _xcp = new XcpMaster(measurement, settings.MasterId, settings.SlaveId, settings.Extended);
         xcp.Start();
-        var slave = await RunEcuAsync(xcp.Connect);
+        var description = Ecu;
+        var (slave, matches, events, segments) = await RunEcuAsync(() =>
+        {
+            var slave = xcp.Connect();
+            bool? matches = null;
+            // Some ECUs do not let the identification be read; that is no reason not to connect.
+            try { matches = xcp.MatchesSoftware(description); }
+            catch (XcpException e) when (!e.IsTimeout) { }
+            return ((XcpSlaveInformation?)slave, matches, xcp.ReadEvents(), xcp.ReadSegmentCount());
+        });
         if (xcp != _xcp) return;
         if (slave == null)
         {
@@ -160,10 +175,17 @@ public sealed partial class WorkspaceViewModel
         }
         _access = new CharacteristicAccess(xcp);
         IsEcuConnected = true;
-        if (slave.BigEndian != Ecu.BigEndian)
+        IsEcuLocked = slave.IsCalibrationLocked || slave.IsDaqLocked;
+        _softwareDiffers = matches == false;
+        (EcuEvents, SelectedEcuEvent) = (events!, events!.FirstOrDefault());
+        HasEcuPages = segments > 0;
+        if (HasEcuPages) await ShowPageAsync(xcp);
+        if (_softwareDiffers)
+            ShowError($"The ECU runs other software than the A2L file describes ({Ecu.Identification!.Text}). Addresses may be wrong, so writing stays locked.");
+        else if (slave.BigEndian != Ecu.BigEndian)
             ShowError("The ECU reports another byte order than the A2L file. Values may be wrong, so writing stays locked.");
-        else if (slave.IsCalibrationLocked) ShowInfo("Connected. The ECU requires seed and key for calibration, which is not supported.");
-        else ShowInfo("Connected. Writing is locked until you allow it.");
+        else if (IsEcuLocked) ShowInfo("Connected. The ECU requires seed and key. Press Unlock and choose the key library of the manufacturer.");
+        else ShowInfo("Connected. Writing is locked until you allow it." + (matches == null ? " The A2L file does not tell which software it belongs to." : " The software matches the A2L file."));
         if (SelectedCharacteristic != null) await ReadSelectedAsync();
     }
 
@@ -172,6 +194,7 @@ public sealed partial class WorkspaceViewModel
         IsWritingAllowed = false;
         IsEcuMeasuring = false;
         IsEcuConnected = false;
+        (IsEcuLocked, HasEcuPages, EcuPageText, EcuEvents, SelectedEcuEvent) = (false, false, "", [], null);
         _xcp?.Dispose();
         (_xcp, _access) = (null, null);
         foreach (var c in Characteristics) c.Forget();
@@ -201,6 +224,11 @@ public sealed partial class WorkspaceViewModel
         if (IsWritingAllowed)
         {
             IsWritingAllowed = xcp.WritingAllowed = false;
+            return;
+        }
+        if (_softwareDiffers)
+        {
+            ShowError("Writing stays locked: the A2L file belongs to other software.");
             return;
         }
         if (slave.BigEndian != Ecu!.BigEndian)
@@ -250,6 +278,87 @@ public sealed partial class WorkspaceViewModel
     public async Task RestoreReferenceAsync()
     {
         if (SelectedCharacteristic is { Reference: { } reference }) await ChangeSelectedAsync(reference);
+    }
+
+    // Access and memory
+
+    /// <summary>Opens a key library. Tests replace it.</summary>
+    public Func<string, SeedKeyLibrary?> OpenKeyLibrary { get; set; } = path => new SeedKeyLibrary(path);
+
+    /// <summary>Computes keys without a library, for the simulated ECU and tests.</summary>
+    public Func<byte, byte[], byte[]>? KeyFunction { get; set; }
+
+    [RelayCommand]
+    public async Task UnlockEcuAsync()
+    {
+        if (_xcp is not { Slave: { } slave } xcp || !IsEcuLocked) return;
+        string? path = null;
+        if (KeyFunction == null)
+        {
+            if (await _dialogs.AskAsync("Unlock the ECU",
+                "Choose the key library (DLL) that the ECU's manufacturer gave you. Its program code runs on this computer with your rights, so use only a library you trust.",
+                "Choose library", "Cancel") != 0) return;
+            var files = await _dialogs.OpenFilesAsync("Open key library", false, FileKind.KeyLibrary);
+            if (files.Count == 0) return;
+            path = files[0];
+        }
+        var unlocked = await RunEcuAsync(() =>
+        {
+            using var library = path == null ? null : OpenKeyLibrary(path);
+            foreach (var resource in new byte[] { 1, 4 }.Where(r => (slave.Protected & r) != 0)) xcp.Unlock(resource, KeyFunction ?? library!.ComputeKey);
+            return true;
+        });
+        if (xcp != _xcp) return;
+        if (xcp.Slave == null)
+        {
+            DropEcu();
+            return;
+        }
+        IsEcuLocked = !unlocked;
+        if (unlocked) ShowInfo("The ECU is unlocked. Writing still needs your permission here.");
+    }
+
+    private async Task ShowPageAsync(XcpMaster xcp)
+    {
+        var page = await RunEcuAsync(() => (byte?)xcp.ReadPage(XcpPageUser.Xcp));
+        EcuPageText = page == null ? "" : $"Page {page}";
+    }
+
+    /// <summary>Changes between the first two pages, usually the working page and the reference page.</summary>
+    [RelayCommand]
+    public Task SwitchPageAsync() => ChangeMemoryAsync("Switch page",
+        "The ECU continues with the other set of parameters at once. This can change its behavior suddenly.", "Switch",
+        xcp => xcp.SelectPage((byte)(xcp.ReadPage(XcpPageUser.Xcp) == 0 ? 1 : 0)), "The ECU now uses the other page.");
+
+    [RelayCommand]
+    public Task CopyReferencePageAsync() => ChangeMemoryAsync("Reset the working page",
+        "Page 1 is copied over page 0 in all memory areas. All changes since the ECU started are lost.", "Copy",
+        xcp => { for (var segment = 0; segment < xcp.ReadSegmentCount(); segment++) xcp.CopyPage((byte)segment, 1, 0); }, "Page 0 holds the values of page 1 again.");
+
+    [RelayCommand]
+    public Task StoreCalibrationAsync() => ChangeMemoryAsync("Store in the ECU",
+        "The ECU keeps the current parameters after a restart. Do not switch it off while it stores them.", "Store",
+        xcp => xcp.StoreCalibration(), "The ECU stored the parameters.");
+
+    private async Task ChangeMemoryAsync(string title, string consequence, string action, Action<XcpMaster> change, string done)
+    {
+        if (_xcp is not { } xcp || IsEcuBusy) return;
+        if (!IsWritingAllowed)
+        {
+            ShowInfo("Writing is locked. Allow it first.");
+            return;
+        }
+        if (await _dialogs.AskAsync(title, consequence, action, "Cancel") != 0 || xcp != _xcp) return;
+        var succeeded = await RunEcuAsync(() => { change(xcp); return true; });
+        var problem = Message;
+        if (xcp != _xcp) return;
+        if (HasEcuPages) await ShowPageAsync(xcp);
+        // The values shown may belong to the other page.
+        foreach (var c in Characteristics) c.Forget();
+        CalibrationChanged?.Invoke();
+        await ReadSelectedAsync();
+        if (succeeded) ShowInfo(done);
+        else ShowError(problem);
     }
 
     // Data sets
@@ -316,7 +425,7 @@ public sealed partial class WorkspaceViewModel
         if (_xcp is not { } xcp || _measurement is not { } measurement) return;
         if (IsEcuMeasuring)
         {
-            await RunEcuAsync(() => { xcp.StopDaq(); return true; });
+            await RunEcuAsync(() => { xcp.StopPolling(); xcp.StopDaq(); return true; });
             IsEcuMeasuring = false;
             return;
         }
@@ -333,9 +442,19 @@ public sealed partial class WorkspaceViewModel
             return new XcpDaqEntry(m.Definition.Address, m.Definition.Extension, m.Definition.Type.Size(), (time, bytes) => series.Add(time, m.Definition.Decode(bytes.Span)));
         }).ToList();
         EcuPlot.Reset();
-        if (await RunEcuAsync(() => { xcp.StartDaq(entries, 0); return true; }) && xcp == _xcp)
+        var hasLists = xcp.Slave is { HasDaq: true };
+        var channel = SelectedEcuEvent?.Channel ?? 0;
+        if (await RunEcuAsync(() =>
+            {
+                if (hasLists) xcp.StartDaq(entries, channel);
+                else xcp.StartPolling(entries, TimeSpan.FromMilliseconds(50), e => Post(() => { if (xcp == _xcp) { IsEcuMeasuring = false; ShowError($"Measuring stopped: {e.Message}"); } }));
+                return true;
+            }) && xcp == _xcp)
         {
             IsEcuMeasuring = true;
+            EcuPlot.Follow();
+            if (!hasLists) ShowInfo("Measuring by asking for each value, because the ECU has no measurement lists. This is slower and the values are not from the same moment.");
+            else
             ShowInfo(xcp.HasEcuTimestamps ? "Measuring. Times come from the ECU." : "Measuring. The ECU sends no times, so arrival times are used.");
         }
     }

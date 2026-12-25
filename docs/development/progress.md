@@ -14,8 +14,8 @@ Development was started by the maintainer on 2026-12-25. This file lets work res
 - [x] Phase 1: MVP implemented, see [plan](plan-mvp.md). Open: the live network tests below
 - [x] Phase 2: measurement and analysis. MDF, BLF, and signal decoding agree with MATLAB, see below
 - [x] Phase 3: stimulation and automation
-- [x] Phase 4: diagnostics, tested only against a simulated ECU. Writing UDS services are left for a decision by the maintainer
-- [x] Phase 5: measurement and calibration over XCP, tested only against a simulated ECU. Not done: CCP, seed and key
+- [x] Phase 4: diagnostics, tested only against a simulated ECU. Extended in 0.2 with the control units of Volkswagen Group vehicles, see [diagnostics.md](../device/diagnostics.md). Writing UDS services other than clearing codes are left for a decision by the maintainer
+- [x] Phase 5: measurement and calibration over XCP, tested only against a simulated ECU. Extended in 0.2 with seed and key, pages, storage, events, and a software check. Not done: CCP
 
 ## Measured
 
@@ -27,7 +27,7 @@ Development was started by the maintainer on 2026-12-25. This file lets work res
 | Real adapter, one write | 0.2 ms, up to 45 ms on a busy computer. Frames start 0.6 ms apart and at least 0.3 ms after the previous write ended, about 1,570 frames/s, 12,669 of 12,669 returned |
 | Live bench, 2,686 frames/s, receiving and storing without a window | about 3% of one core with the own Windows serial layer, 21 to 26% before with `System.IO.Ports`. Same number of reads (2,200 per second) and the same timestamp quality |
 | Live bench, own serial layer, 5 minutes in silent mode while the tests ran | 814,157 frames, none missing, no overruns, no wrong checksums |
-| Live bench with the window, six plotted signals, vehicle standing still | 16 to 20% of one core from about 20 s after the start, 21 to 34% before plot lines were shortened. During the first 15 s about 35%, because .NET still compiles in the background. Earlier values of 57 to 116% included that phase, screen automation, or a busy computer |
+| Live bench with the window, six plotted signals, vehicle standing still | 16 to 20% of one core from about 20 s after the start, 21 to 34% before plot lines were shortened. During the first 15 s about 35%, because .NET still compiles in the background; the packaged version is compiled in advance and needs about 18%. Earlier values of 57 to 116% included that phase, screen automation, or a busy computer |
 | Process killed during a measurement | all frames up to the last second recoverable |
 
 ## Counter and checksum checks
@@ -56,7 +56,7 @@ In a sensible order:
 3. **Silent mode proof** with exactly one other node.
 4. **Open a recorded `.mf4` and `.blf`** in CANalyzer or asammdf. MATLAB already reads both.
 5. **Serial capture of the vendor tool** for bus status, ID list, and manual bit timing.
-6. OBD-2 on a real vehicle, parked.
+6. OBD-2 on a real vehicle, parked, following the [first connection](../user-guide/README.md#first-connection-to-a-vehicle). Reading first; clearing only after a saved report.
 7. XCP on a real ECU; one bench board needs a small XCP slave first.
 
 Decisions to review:
@@ -72,6 +72,7 @@ Decisions to review:
 - While sending on a busy bus, the adapter misses received frames; see [protocol.md](../device/protocol.md#2026-12-25-live-network). The application cannot prevent it.
 - On Windows the serial port is read through the Windows API, elsewhere through `System.IO.Ports`. Sending frames and unplugging the adapter were not yet tried with the Windows layer; writing the configuration works.
 - Plotting signals that change with every sample costs more than the measured value above. Horizontal parts of a line cost almost nothing.
+- Seed and key was tried with a small library built for the test, not with one of a manufacturer.
 - Transmitting is limited to about 1,600 frames per second by the adapter.
 - The custom-drawn tables are not readable by screen readers.
 - Tests that use the adapter run only when `CANACQ_HARDWARE_PORT` names its port. They use mode `0x03` only.
@@ -79,4 +80,4 @@ Decisions to review:
 
 ## Next step
 
-Items 1 and 2 above. Send frames once with the new serial layer. Without the network: CCP if it is needed.
+Items 1, 2, and 6 above. Send frames once with the new serial layer before going to the vehicle. Without the network: CCP if it is needed.

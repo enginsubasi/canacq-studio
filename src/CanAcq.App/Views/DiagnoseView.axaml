@@ -4,7 +4,7 @@
              xmlns:vm="using:CanAcq.App.ViewModels"
              x:Class="CanAcq.App.Views.DiagnoseView" x:DataType="vm:WorkspaceViewModel">
   <Grid Margin="8" ColumnDefinitions="*,8,460">
-    <Grid RowDefinitions="5*,8,4*,8,3*">
+    <Grid RowDefinitions="6*,8,5*">
       <Border Classes="pane">
         <DockPanel>
           <Border DockPanel.Dock="Top" Classes="paneHeader">
@@ -25,6 +25,7 @@
                     </Flyout>
                   </Button.Flyout>
                 </Button>
+                <Button Content="Save values" Command="{Binding SaveLiveValuesCommand}" IsEnabled="{Binding IsVehicleConnected}" ToolTip.Tip="Save all values read so far as CSV" />
                 <Button Classes="primary" Command="{Binding TogglePollingCommand}" IsEnabled="{Binding IsVehicleConnected}">
                   <Panel>
                     <TextBlock Text="Read live values" IsVisible="{Binding !IsPolling}" />
@@ -36,7 +37,8 @@
           </Border>
           <Panel>
             <TextBlock Classes="hint" Text="Connect to a vehicle to see its live values. This sends requests, so it needs Normal mode and Transmit." IsVisible="{Binding !IsVehicleConnected}" />
-            <ScrollViewer IsVisible="{Binding IsVehicleConnected}">
+            <Grid RowDefinitions="*,8,1.4*" IsVisible="{Binding IsVehicleConnected}">
+            <ScrollViewer>
               <ItemsControl ItemsSource="{Binding Pids}" Margin="6">
                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
@@ -55,6 +57,9 @@
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
             </ScrollViewer>
+            <GridSplitter Grid.Row="1" ResizeDirection="Rows" />
+            <Border Grid.Row="2" BorderBrush="{DynamicResource StudioLine}" BorderThickness="0,1,0,0"><c:PlotView x:Name="LivePlot" AutomationProperties.Name="Live values over time" /></Border>
+            </Grid>
           </Panel>
         </DockPanel>
       </Border>
@@ -62,27 +67,63 @@
       <GridSplitter Grid.Row="1" ResizeDirection="Rows" />
 
       <Border Grid.Row="2" Classes="pane">
-        <DockPanel>
-          <Border DockPanel.Dock="Top" Classes="paneHeader">
+        <TabControl x:Name="Results" Padding="0">
+          <TabItem Header="Trouble codes" FontSize="13">
             <DockPanel>
-              <TextBlock Classes="title" Text="Trouble codes" />
-              <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
+              <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="10,6">
                 <Button Classes="primary" Content="Read codes" Command="{Binding ReadCodesCommand}" IsEnabled="{Binding IsVehicleConnected}" />
-                <Button Content="Clear codes..." Command="{Binding ClearCodesCommand}" IsEnabled="{Binding AreCodesRead}" ToolTip.Tip="Read the codes first. Clearing asks for confirmation and saves a report." ToolTip.ShowOnDisabled="True" />
+                <Button Content="Clear codes..." Command="{Binding ClearCodesCommand}" IsEnabled="{Binding AreCodesRead}" ToolTip.Tip="Read the codes first. Clearing needs a standing vehicle with the engine off, asks for confirmation, and saves a report." ToolTip.ShowOnDisabled="True" />
               </StackPanel>
+              <c:TextTableView x:Name="CodeTable" AutomationProperties.Name="Trouble codes" />
             </DockPanel>
-          </Border>
-          <c:TextTableView x:Name="CodeTable" AutomationProperties.Name="Trouble codes" />
-        </DockPanel>
-      </Border>
-
-      <GridSplitter Grid.Row="3" ResizeDirection="Rows" />
-
-      <Border Grid.Row="4" Classes="pane">
-        <DockPanel>
-          <Border DockPanel.Dock="Top" Classes="paneHeader"><TextBlock Classes="title" Text="Requests and answers" /></Border>
-          <c:TextTableView x:Name="TransferTable" AutomationProperties.Name="Requests and answers" />
-        </DockPanel>
+          </TabItem>
+          <TabItem Header="Freeze frame" FontSize="13">
+            <c:TextTableView x:Name="FreezeTable" AutomationProperties.Name="Freeze frame" />
+          </TabItem>
+          <TabItem Header="Test results" FontSize="13">
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="10,6">
+                <Button Classes="primary" Content="Read test results" Command="{Binding ReadMonitorTestsCommand}" IsEnabled="{Binding IsVehicleConnected}" />
+              </StackPanel>
+              <c:TextTableView x:Name="TestTable" AutomationProperties.Name="Test results" />
+            </DockPanel>
+          </TabItem>
+          <TabItem x:Name="UnitsTab" Header="Control units" FontSize="13">
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="10,6">
+                <Button Classes="primary" Command="{Binding FindUnitsCommand}" IsEnabled="{Binding IsVehicleConnected}" ToolTip.Tip="Asks the addresses of Volkswagen Group vehicles and the standard engine addresses. This only reads.">
+                  <Panel>
+                    <TextBlock Text="Find units" IsVisible="{Binding !IsSearchingUnits}" />
+                    <TextBlock Text="Stop" IsVisible="{Binding IsSearchingUnits}" />
+                  </Panel>
+                </Button>
+                <Button Content="Read again" Command="{Binding ReadUnitCodesCommand}" IsEnabled="{Binding SelectedUnit, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <Button Content="Clear codes of this unit..." Command="{Binding ClearUnitCodesCommand}" IsEnabled="{Binding SelectedUnit.HasCodes, FallbackValue=False}" />
+                <TextBlock Classes="muted" Text="{Binding UnitText}" VerticalAlignment="Center" />
+              </StackPanel>
+              <Grid ColumnDefinitions="*,8,*">
+                <ListBox ItemsSource="{Binding Units}" SelectedItem="{Binding SelectedUnit}" Background="Transparent" AutomationProperties.Name="Control units">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:UnitViewModel">
+                      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" ToolTip.Tip="{Binding Details}">
+                        <StackPanel>
+                          <TextBlock Text="{Binding Name}" />
+                          <TextBlock Classes="muted" FontSize="12" Text="{Binding Details}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" Text="{Binding State}" VerticalAlignment="Center" MaxWidth="160" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding State}" />
+                      </Grid>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+                <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+                <c:TextTableView x:Name="UnitTable" Grid.Column="2" AutomationProperties.Name="Codes of the unit" />
+              </Grid>
+            </DockPanel>
+          </TabItem>
+          <TabItem Header="Requests and answers" FontSize="13">
+            <c:TextTableView x:Name="TransferTable" AutomationProperties.Name="Requests and answers" />
+          </TabItem>
+        </TabControl>
       </Border>
     </Grid>
 
@@ -94,10 +135,13 @@
           <Border DockPanel.Dock="Top" Classes="paneHeader">
             <DockPanel>
               <TextBlock Classes="title" Text="Vehicle" />
-              <Button HorizontalAlignment="Right" Classes="primary" Content="Connect" Command="{Binding ConnectVehicleCommand}" IsEnabled="{Binding !IsDiagnosticBusy}" />
+              <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
+                <Button Content="Save report" Command="{Binding SaveReportOfVehicleCommand}" IsEnabled="{Binding IsVehicleConnected}" />
+                <Button Classes="primary" Content="Connect" Command="{Binding ConnectVehicleCommand}" IsEnabled="{Binding !IsDiagnosticBusy}" />
+              </StackPanel>
             </DockPanel>
           </Border>
-          <SelectableTextBlock Text="{Binding VehicleText}" Margin="14,10" MinHeight="84" LineHeight="21" />
+          <SelectableTextBlock Text="{Binding VehicleText}" Margin="14,10" MinHeight="84" LineHeight="21" TextWrapping="Wrap" />
         </DockPanel>
       </Border>
 
