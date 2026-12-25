@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using CanAcq.Core.Analysis;
 using CanAcq.Core.Device;
 using CanAcq.Core.Storage;
@@ -51,18 +52,21 @@ public sealed class FrameReplayer(Measurement measurement, PagedStore<CanFrame> 
     {
         using var pacer = new Pacer();
         var buffer = new CanFrame[1024];
-        long position = 0, firstNs = -1;
+        long position = 0, firstNs = -1, startTicks = pacer.StartTicks;
         while (frames.Read(position, buffer) is var count and > 0)
         {
             foreach (var frame in buffer.AsSpan(0, count).ToArray())
             {
                 position++;
                 if (frame.IsError || !filter.Matches(frame)) continue;
-                if (firstNs < 0) firstNs = frame.TimeNs;
-                var due = pacer.StartTicks + Pacer.ToTicks((frame.TimeNs - firstNs) / 1e9 / speed);
+                var isFirst = firstNs < 0;
+                if (isFirst) firstNs = frame.TimeNs;
+                var due = startTicks + Pacer.ToTicks((frame.TimeNs - firstNs) / 1e9 / speed);
                 Volatile.Write(ref _delayMs, pacer.WaitForSlot(due, _cancel.Token) * 1000);
                 if (_cancel.IsCancellationRequested || !measurement.TransmitEnabled) return;
                 measurement.Send(frame with { Flags = frame.Flags & (FrameFlags.Extended | FrameFlags.Remote), Channel = 0 });
+                // The first send can take several milliseconds. Later frames keep their distance to it instead of catching up.
+                if (isFirst) startTicks = Stopwatch.GetTimestamp();
                 Interlocked.Increment(ref _sent);
                 Progress = (double)position / frames.Count;
             }
