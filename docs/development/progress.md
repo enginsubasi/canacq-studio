@@ -24,6 +24,7 @@ Development was started by the maintainer on 2026-12-25. This file lets work res
 | Simulated 21,000 frames/s in the real window, 50 s, release build | 10 to 16% of one CPU core, about 210 MB, stable |
 | 15.5 million frames, one hour of a full 500 kbit/s bus | processed at 870,000 frames/s, managed memory grew by 9 MB, 372 MB on disk |
 | Real adapter, mode `0x03`, 1,650 frames/s | 4,965 of 4,965 frames returned, median round trip 1.6 ms |
+| Real adapter, mode `0x03`, own Windows serial layer, silent bus | 4,598 of 4,598 frames returned in 3 s, none damaged, median round trip 1.6 ms; also through the window |
 | Real adapter, one write | 0.2 ms, up to 45 ms on a busy computer. Frames start 0.6 ms apart and at least 0.3 ms after the previous write ended, about 1,570 frames/s, 12,669 of 12,669 returned |
 | Live bench, 2,686 frames/s, receiving and storing without a window | about 3% of one core with the own Windows serial layer, 21 to 26% before with `System.IO.Ports`. Same number of reads (2,200 per second) and the same timestamp quality |
 | Live bench, own serial layer, 5 minutes in silent mode while the tests ran | 814,157 frames, none missing, no overruns, no wrong checksums |
@@ -70,7 +71,7 @@ Decisions to review:
 
 - On Linux only the automated tests ran, on GitHub and without the timing tests. The adapter and a real window were tried only on Windows.
 - While sending on a busy bus, the adapter misses received frames; see [protocol.md](../device/protocol.md#2026-12-25-live-network). The application cannot prevent it.
-- On Windows the serial port is read through the Windows API, elsewhere through `System.IO.Ports`. Sending frames and unplugging the adapter were not yet tried with the Windows layer; writing the configuration works.
+- On Windows the serial port is read through the Windows API, elsewhere through `System.IO.Ports`. With the Windows layer, sending works in mode `0x03`; sending on a real bus and unplugging the adapter were not yet tried.
 - Plotting signals that change with every sample costs more than the measured value above. Horizontal parts of a line cost almost nothing.
 - Seed and key was tried with a small library built for the test, not with one of a manufacturer.
 - Transmitting is limited to about 1,600 frames per second by the adapter.
@@ -80,4 +81,4 @@ Decisions to review:
 
 ## Next step
 
-Items 1, 2, and 6 above. Send frames once with the new serial layer before going to the vehicle. Without the network: CCP if it is needed.
+Items 1, 2, and 6 above. The self-test with the new serial layer passed, so the vehicle session can start with silent listening and reading. Without the network: CCP if it is needed.
