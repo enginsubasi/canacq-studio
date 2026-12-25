@@ -1,0 +1,4 @@
+# Settings of the project page. GitHub Pages builds it from this folder.
+title: CANAcq Studio
+description: Open-source CAN analyzer for the Waveshare USB-CAN-A
+theme: jekyll-theme-primer

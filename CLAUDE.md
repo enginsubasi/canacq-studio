@@ -26,6 +26,7 @@ CANAcq Studio is an open-source interface built specifically for the Waveshare U
 
 ## Layout
 
+- `docs/index.html`, `docs/_config.yml` - project page; GitHub Pages builds it from `docs/`
 - `docs/device/` - device facts and serial protocol distilled from the references; read this first
 - `src/`, `tests/` - application and tests
 - `build/` - packaging script

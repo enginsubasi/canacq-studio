@@ -1,0 +1,96 @@
+---
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>CANAcq Studio</title>
+<meta name="description" content="Open-source CAN analyzer for the Waveshare USB-CAN-A: trace, decode, plot, record, transmit, diagnose, and calibrate.">
+<meta property="og:title" content="CANAcq Studio">
+<meta property="og:description" content="Open-source CAN analyzer for the Waveshare USB-CAN-A.">
+<meta property="og:image" content="https://enginsubasi.github.io/canacq-studio/images/live.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121416);--ink:light-dark(#191919,#efefef);--soft:light-dark(#565d64,#a9afb5);--field:#1f64b4;--plane:light-dark(#e4eefa,#1b2836);--live:light-dark(#c2500f,#ff8a4d);--link:light-dark(#1f64b4,#7db7f5);--line:light-dark(#c9ced3,#33373b)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow-x:clip}
+a{color:var(--link)}
+.band{padding:clamp(36px,5vw,72px) max(5vw,16px)}
+.in{max-width:1180px;margin:auto}
+h1,h2{line-height:1.08;letter-spacing:-.015em;margin:0;text-wrap:balance}
+h1{font-size:clamp(36px,5vw,54px)}h2{font-size:clamp(28px,3.4vw,38px)}h3{margin:0 0 4px;font-size:19px}
+p{margin:12px 0 0;max-width:66ch}
+.hero{background:var(--field);color:#fff;padding-bottom:0}
+.hero nav{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;margin-bottom:clamp(32px,5vw,64px)}
+.hero nav b{margin-right:auto;font-size:18px}
+.hero nav a{color:#fff;padding:10px 0}
+.hero p{font-size:20px;max-width:52ch}
+.go{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0 clamp(32px,4vw,48px)}
+.go a{padding:12px 22px;border-radius:6px;font-weight:600;text-decoration:none;background:#fff;color:#164b88}
+.go a+a{background:none;color:#fff;box-shadow:inset 0 0 0 2px #fff}
+a:focus-visible{outline:3px solid var(--live);outline-offset:3px}
+img{display:block;width:100%;height:auto}
+.shot{border-radius:8px 8px 0 0;overflow:hidden}
+.shot img{box-shadow:0 0 0 1px #0003}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:28px 48px;align-items:center}
+.list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:28px 40px;margin-top:32px}
+.list p{margin:0;color:var(--soft)}
+.plane{background:var(--plane)}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:28px;margin:32px 0 0}
+.nums dt{font-size:clamp(34px,4vw,46px);font-weight:700;line-height:1.1}
+.nums dd{margin:4px 0 0;color:var(--soft)}
+figure{margin:0}figure img{border-radius:6px;box-shadow:0 0 0 1px var(--line)}figcaption{color:var(--soft);font-size:15px;margin-top:8px}
+.warn b{color:var(--live)}
+footer{border-top:1px solid var(--line);font-size:15px;color:var(--soft)}
+footer .in{display:flex;flex-wrap:wrap;gap:8px 28px}footer p{margin:0;flex-basis:100%}
+</style>
+</head>
+<body>
+<header class="band hero"><div class="in">
+  <nav><b>CANAcq Studio</b><a href="user-guide/">User guide</a><a href="device/protocol.html">Adapter protocol</a><a href="https://github.com/enginsubasi/canacq-studio">Source code</a></nav>
+  <h1>See everything on your CAN bus</h1>
+  <p>An open-source analyzer built for the Waveshare USB-CAN-A. It stays responsive on a full bus and only listens until you decide otherwise.</p>
+  <div class="go"><a href="https://github.com/enginsubasi/canacq-studio/releases">Download for Windows or Linux</a><a href="user-guide/">Read the guide</a></div>
+  <div class="shot"><img src="images/live.png" width="1440" height="900" alt="Trace, live plots, signal values, statistics and transmit list of a running measurement"></div>
+</div></header>
+
+<main>
+<section class="band"><div class="in">
+  <h2>From the first frame to the finished report</h2>
+  <div class="list">
+    <div><h3>Measure</h3><p>Trace with filter and search, DBC decoding, live plots with two cursors, rates and cycle times.</p></div>
+    <div><h3>Record</h3><p>ASAM MDF 4, Vector BLF and ASC, CSV. Triggers keep the time before and after an event.</p></div>
+    <div><h3>Analyze</h3><p>Formulas, histograms, scatter plots, and comparison. Counters in the messages reveal missing frames.</p></div>
+    <div><h3>Stimulate</h3><p>Periodic messages, waveforms, auto reply, replay, custom panels, and C# scripts.</p></div>
+    <div><h3>Diagnose</h3><p>OBD-2 values, trouble codes, freeze frames, and the control units of Volkswagen Group vehicles.</p></div>
+    <div><h3>Calibrate</h3><p>Values, curves, and maps over XCP on CAN, described by an A2L file.</p></div>
+  </div>
+</div></section>
+
+<section class="band plane"><div class="in">
+  <h2>Measured, not promised</h2>
+  <dl class="nums">
+    <div><dt>0 lost</dt><dd>of 2,424,984 frames in 15 minutes on a live 500 kbit/s network at 64% load</dd></div>
+    <div><dt>3%</dt><dd>of one processor core for receiving and storing 2,700 frames per second</dd></div>
+    <div><dt>21,000</dt><dd>simulated frames per second with a responsive window</dd></div>
+    <div><dt>11,601</dt><dd>decoded signal values compared with MATLAB, all equal</dd></div>
+  </dl>
+</div></section>
+
+<section class="band"><div class="in two">
+  <figure><img src="images/diagnose.png" width="1440" height="900" loading="lazy" alt="Diagnose tab with live values, trouble codes and readiness monitors"><figcaption>Diagnose, with the simulated vehicle</figcaption></figure>
+  <figure><img src="images/calibrate.png" width="1440" height="900" loading="lazy" alt="Calibrate tab with a torque map and measured values"><figcaption>Calibrate, with the simulated ECU</figcaption></figure>
+</div></section>
+
+<section class="band plane"><div class="in two warn">
+  <div><h2>What is still open</h2><p>Version 0.2 is a beta. Diagnostics and calibration have run only against simulations, not yet with a real vehicle or ECU. No second node has confirmed transmitted frames yet, and the Linux package has not been tried with an adapter.</p></div>
+  <div><p>The adapter has one channel, no CAN FD, and no clock, so times come from the computer. While sending on a busy bus it misses some received frames.</p><p><b>Before connecting to a vehicle:</b> never connect pin 16 of the diagnostic connector, and switch off the adapter's termination. <a href="device/diagnostics.html#connecting">How to connect</a></p></div>
+</div></section>
+</main>
+
+<footer class="band"><div class="in">
+  <a href="https://github.com/enginsubasi/canacq-studio/releases">Releases</a><a href="https://github.com/enginsubasi/canacq-studio/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/enginsubasi/canacq-studio/issues">Report a problem</a><a href="https://github.com/enginsubasi/canacq-studio/blob/main/LICENSE">MIT License</a>
+  <p>Independent project, not affiliated with or endorsed by Waveshare, Vector, ETAS, or Volkswagen.</p>
+</div></footer>
+</body>
+</html>
