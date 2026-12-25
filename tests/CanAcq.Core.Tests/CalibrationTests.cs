@@ -4,7 +4,7 @@ using CanAcq.Core.Protocol;
 
 namespace CanAcq.Core.Tests;
 
-[Collection(TimingCollection.Name)]
+[Collection(TimingCollection.Name), Trait("Category", "Timing")]
 public sealed class CalibrationTests : IDisposable
 {
     private static readonly A2lFile File = A2lReader.Load(Path.Combine(Path.GetDirectoryName(DatasetTests.SamplePath)!, "demo_ecu.a2l"));

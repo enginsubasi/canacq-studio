@@ -8,7 +8,7 @@ using CanAcq.Core.Transmit;
 
 namespace CanAcq.Core.Tests;
 
-[Collection(TimingCollection.Name)]
+[Collection(TimingCollection.Name), Trait("Category", "Timing")]
 public sealed class AutomationTests : IDisposable
 {
     private static readonly DatabaseSet Databases = new([CanDatabase.Parse(DatabaseTests.Sample)]);

@@ -4,7 +4,7 @@ using CanAcq.Core.Protocol;
 
 namespace CanAcq.Core.Tests;
 
-[Collection(TimingCollection.Name)]
+[Collection(TimingCollection.Name), Trait("Category", "Timing")]
 public sealed class DiagnosticsTests : IDisposable
 {
     private readonly TempFolder _temp = new();

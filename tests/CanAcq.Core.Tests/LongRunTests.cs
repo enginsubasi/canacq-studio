@@ -7,7 +7,7 @@ using Xunit.Abstractions;
 namespace CanAcq.Core.Tests;
 
 /// <summary>Feeds as many frames as one hour of a full 500 kbit/s bus, as fast as possible.</summary>
-[Collection(TimingCollection.Name)]
+[Collection(TimingCollection.Name), Trait("Category", "Timing")]
 public sealed class LongRunTests(ITestOutputHelper output) : IDisposable
 {
     private readonly TempFolder _temp = new();

@@ -6,7 +6,7 @@ using CanAcq.Core.Transmit;
 
 namespace CanAcq.Core.Tests;
 
-[Collection(TimingCollection.Name)]
+[Collection(TimingCollection.Name), Trait("Category", "Timing")]
 public sealed class MeasurementTests : IDisposable
 {
     private readonly PagedStore<CanFrame> _store =

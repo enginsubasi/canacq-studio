@@ -8,7 +8,7 @@ using CanAcq.Core.Transmit;
 
 namespace CanAcq.Core.Tests;
 
-[Collection(TimingCollection.Name)]
+[Collection(TimingCollection.Name), Trait("Category", "Timing")]
 public sealed class TriggerTests : IDisposable
 {
     private const long Ms = 1_000_000;

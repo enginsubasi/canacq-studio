@@ -55,6 +55,7 @@ public class WindowTests
     });
 
     [Fact]
+    [Trait("Category", "Timing")]
     public Task Full_load_keeps_the_window_responsive() => Ui.Run(async (window, _, _) =>
     {
         var workspace = window.Workspace;
