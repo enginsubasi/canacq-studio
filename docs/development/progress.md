@@ -25,11 +25,12 @@ Development was started by the maintainer on 2026-12-25. This file lets work res
 | 15.5 million frames, one hour of a full 500 kbit/s bus | processed at 870,000 frames/s, managed memory grew by 9 MB, 372 MB on disk |
 | Real adapter, mode `0x03`, 1,650 frames/s | 4,965 of 4,965 frames returned, median round trip 1.6 ms |
 | Real adapter, one write | 0.2 ms, up to 45 ms on a busy computer. Frames start 0.6 ms apart and at least 0.3 ms after the previous write ended, about 1,570 frames/s, 12,669 of 12,669 returned |
+| Live bench, 2,686 frames/s, release build | about 57% of one core with the window, measured once under screen automation. Reading through `System.IO.Ports` alone takes about 30%, with 2,200 small reads per second |
 | Process killed during a measurement | all frames up to the last second recoverable |
 
 ## Counter and checksum checks
 
-The checks were compared with frames built by independent C code for a 4-bit counter and an XOR checksum: 5,000 frames without a false alarm, 49 of 49 removed frames counted, 50 of 50 detectable bit errors found. With 3% random losses and uneven arrival the count is exact. Losses on a real bus are still to be measured.
+The checks were compared with frames built by independent C code for a 4-bit counter and an XOR checksum: 5,000 frames without a false alarm, 49 of 49 removed frames counted, 50 of 50 detectable bit errors found. With 3% random losses and uneven arrival the count is exact. On the live bench, 4 of 1,581,765 frames were missing in ten minutes of listening; see [protocol.md](../device/protocol.md#2026-12-25-live-network).
 
 ## Compared with MATLAB
 
@@ -48,8 +49,8 @@ Vector libraries refuse a DBC whose `CM_` lines follow its `BA_` lines, with onl
 
 In a sensible order:
 
-1. **Live network, listening only.** Connect as described in the [discussion notes](../specs/discussion-notes.md#pending-hardware-work): USB first, start in Silent mode at 500 kbit/s, then attach CAN_H and CAN_L. Load the bench DBC and check the values.
-2. **One hour on the live network** to finish phase 1. The status bar counts missing frames with the alive counters. Set up the checksum under Measurement > Counters and checksums, and save the report at the end.
+1. **Sending seen by another node.** Send slowly on the live network while another node or tool shows the frames, and check that the bus is not disturbed.
+2. **One hour on the live network** to finish phase 1. Ten minutes are done. Set up the checksum under Measurement > Counters and checksums, and save the report at the end.
 3. **Silent mode proof** with exactly one other node.
 4. **Open a recorded `.mf4` and `.blf`** in CANalyzer or asammdf. MATLAB already reads both.
 5. **Serial capture of the vendor tool** for bus status, ID list, and manual bit timing.
@@ -66,6 +67,8 @@ Decisions to review:
 ## Known limits
 
 - On Linux only the automated tests ran, on GitHub and without the timing tests. The adapter and a real window were tried only on Windows.
+- While sending on a busy bus, the adapter misses received frames; see [protocol.md](../device/protocol.md#2026-12-25-live-network). The application cannot prevent it.
+- Reading fewer, larger blocks would save processor time but make timestamps worse. A serial layer of our own could avoid the overhead of `System.IO.Ports`.
 - Transmitting is limited to about 1,600 frames per second by the adapter.
 - The custom-drawn tables are not readable by screen readers.
 - Tests that use the adapter run only when `CANACQ_HARDWARE_PORT` names its port. They use mode `0x03` only.
@@ -73,4 +76,4 @@ Decisions to review:
 
 ## Next step
 
-Item 1 above. Without the network, nothing on the roadmap is left except CCP.
+Items 1 and 2 above. Without the network: a serial layer with less overhead, then CCP if it is needed.

@@ -14,6 +14,7 @@ public sealed partial class WorkspaceViewModel
 
     private IntegritySettings? _integrity;
     private LinkHealth? _lastHealth;
+    private IReadOnlyList<LinkProblem> _lastLinkProblems = [];
 
     [ObservableProperty] private string _missingText = NotChecked;
     [ObservableProperty] private string _checksumText = NotChecked;
@@ -57,6 +58,7 @@ public sealed partial class WorkspaceViewModel
         }
         if (await _dialogs.SaveFileAsync("Save report", SuggestName("-report.html"), FileKind.Report) is not { } path) return;
         var (databases, settings, health) = (Databases, Integrity, _measurement?.Health ?? _lastHealth);
+        var linkProblems = _measurement?.LinkProblems ?? _lastLinkProblems;
         await RunBusyAsync("Writing the report", async _ =>
         {
             await Task.Run(() =>
@@ -68,7 +70,7 @@ public sealed partial class WorkspaceViewModel
                 {
                     Name = data.Name, StartedAt = data.StartedAt, DurationNs = end, BitsPerSecond = data.BitsPerSecond,
                     Statistics = data.Statistics.Snapshot(end), LoadHistory = data.Statistics.LoadHistory,
-                    Databases = databases, Integrity = data.Integrity?.Snapshot(), Settings = settings, Health = health,
+                    Databases = databases, Integrity = data.Integrity?.Snapshot(), Settings = settings, Health = health, LinkProblems = linkProblems,
                 }.ToHtml());
             });
             ShowInfo($"Saved {Path.GetFileName(path)}. It opens in any browser.");

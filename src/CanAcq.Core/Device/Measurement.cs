@@ -7,6 +7,18 @@ namespace CanAcq.Core.Device;
 
 public readonly record struct LinkHealth(double BufferLevel, long Overruns, long DamagedPackets, long SkippedBytes);
 
+public enum LinkProblemKind
+{
+    /// <summary>The serial driver reported that bytes were lost.</summary>
+    Overrun,
+
+    /// <summary>A packet from the adapter was incomplete or corrupted.</summary>
+    DamagedPacket,
+}
+
+/// <param name="Amount">How many were counted since the previous look.</param>
+public readonly record struct LinkProblem(long TimeNs, LinkProblemKind Kind, long Amount);
+
 /// <summary>
 /// One running measurement. A dedicated thread moves frames from the link into <see cref="Frames"/>
 /// and does nothing else, so slow consumers cannot delay reception. Consumers follow the store.
@@ -22,7 +34,12 @@ public sealed class Measurement : IDisposable
     private static readonly long SendGapTicks = (long)(MinimumSendGap.TotalSeconds * Stopwatch.Frequency);
     private static readonly long PauseTicks = (long)(MinimumPause.TotalSeconds * Stopwatch.Frequency);
 
+    private const int MaxProblems = 1_000;
+
     private readonly IByteLink _link;
+    private readonly List<LinkProblem> _problems = [];
+    private long _knownOverruns;
+    private long _knownDamaged;
     private readonly StreamParser _parser = new();
     private readonly object _appendGate = new();
     private readonly object _writeGate = new();
@@ -67,6 +84,12 @@ public sealed class Measurement : IDisposable
 
     public LinkHealth Health =>
         new(_link.BufferLevel, _link.Overruns, _parser.DamagedPackets, _parser.SkippedBytes);
+
+    /// <summary>When the serial connection lost data, oldest first. Only the first 1,000 are kept.</summary>
+    public IReadOnlyList<LinkProblem> LinkProblems
+    {
+        get { lock (_problems) return [.. _problems]; }
+    }
 
     public void Start()
     {
@@ -123,12 +146,16 @@ public sealed class Measurement : IDisposable
         var buffer = new byte[1 << 16];
         var parsed = new List<ParsedFrame>();
         var nextFlush = 1_000_000_000L;
+        // The adapter may still deliver frames of its previous configuration and then pauses for about 50 ms.
+        // Keeping those frames would look like a loss on the bus.
+        var settledNs = (long)_link.SettleTime.TotalNanoseconds;
         try
         {
             while (!_stopping)
             {
                 var count = _link.Read(buffer);
                 var now = NowNs();
+                if (now < settledNs) continue;
                 if (count > 0)
                 {
                     parsed.Clear();
@@ -138,6 +165,7 @@ public sealed class Measurement : IDisposable
                         _batch.Add(frame with { TimeNs = now - (long)(bytesAfter * _link.NsPerByte) });
                     Append(CollectionsMarshal.AsSpan(_batch));
                 }
+                NoteProblems(now);
                 if (now < nextFlush) continue;
                 Frames.Flush();
                 nextFlush = now + 1_000_000_000L;
@@ -147,6 +175,20 @@ public sealed class Measurement : IDisposable
         {
             // Any failure here must end the measurement visibly instead of taking the process down.
             End(e);
+        }
+    }
+
+    private void NoteProblems(long now)
+    {
+        Note(LinkProblemKind.Overrun, _link.Overruns, ref _knownOverruns);
+        Note(LinkProblemKind.DamagedPacket, _parser.DamagedPackets, ref _knownDamaged);
+
+        void Note(LinkProblemKind kind, long total, ref long known)
+        {
+            if (total == known) return;
+            lock (_problems)
+                if (_problems.Count < MaxProblems) _problems.Add(new LinkProblem(now, kind, total - known));
+            known = total;
         }
     }
 

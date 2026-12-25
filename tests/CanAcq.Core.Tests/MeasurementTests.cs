@@ -123,6 +123,66 @@ public sealed class MeasurementTests : IDisposable
     }
 
     [Fact]
+    public void Frames_received_before_the_device_settled_are_ignored()
+    {
+        using var measurement = new Measurement(
+            new SimulatedLink(Numbered, 1000) { SettleTime = TimeSpan.FromMilliseconds(120) }, new AdapterConfig(), _store);
+        measurement.Start();
+        WaitFor(() => _store.Count > 50);
+        measurement.Stop();
+        // The simulation produces one numbered frame per millisecond from the start.
+        Assert.True(_store[0].Data > 50, $"The first stored frame is number {_store[0].Data}.");
+        Assert.True(_store[0].TimeNs >= 110_000_000);
+        Assert.Empty(measurement.LinkProblems);
+    }
+
+    [Fact]
+    public void Remembers_when_the_serial_connection_lost_data()
+    {
+        var link = new LossyLink();
+        using var measurement = new Measurement(link, new AdapterConfig(), _store);
+        measurement.Start();
+        Thread.Sleep(100);
+        link.Overruns = 2;
+        WaitFor(() => measurement.LinkProblems.Count == 1);
+        link.Damage();
+        WaitFor(() => measurement.LinkProblems.Count == 2);
+        measurement.Stop();
+        var problems = measurement.LinkProblems;
+        Assert.Equal((LinkProblemKind.Overrun, 2L), (problems[0].Kind, problems[0].Amount));
+        Assert.True(problems[0].TimeNs >= 90_000_000);
+        Assert.Equal((LinkProblemKind.DamagedPacket, 1L), (problems[1].Kind, problems[1].Amount));
+    }
+
+    private sealed class LossyLink : IByteLink
+    {
+        private volatile bool _damage;
+        private long _overruns;
+
+        public string Name => "Lossy";
+        public double NsPerByte => 5000;
+        public long Overruns { get => Interlocked.Read(ref _overruns); set => Interlocked.Exchange(ref _overruns, value); }
+        public double BufferLevel => 0;
+        public TimeSpan SettleTime => TimeSpan.Zero;
+
+        public void Damage() => _damage = true;
+        public void Open() { }
+        public void Write(ReadOnlySpan<byte> bytes) { }
+        public void Dispose() { }
+
+        public int Read(byte[] buffer)
+        {
+            Thread.Sleep(1);
+            if (!_damage) return 0;
+            _damage = false;
+            // A standard frame with one data byte whose end byte is wrong.
+            byte[] packet = [0xAA, 0xC1, 0x23, 0x01, 0x11, 0x00];
+            packet.CopyTo(buffer, 0);
+            return packet.Length;
+        }
+    }
+
+    [Fact]
     public void Independent_senders_share_the_minimum_gap()
     {
         using var measurement = new Measurement(

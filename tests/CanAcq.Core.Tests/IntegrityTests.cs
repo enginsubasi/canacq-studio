@@ -192,6 +192,7 @@ public sealed class IntegrityTests : IDisposable
         {
             Name = data.Name, StartedAt = data.StartedAt, DurationNs = 11_111_000_000, BitsPerSecond = 500_000, Statistics = data.Statistics.Snapshot(0),
             LoadHistory = data.Statistics.LoadHistory, Databases = databases, Integrity = result, Settings = settings, Health = new LinkHealth(0, 0, 3, 0),
+            LinkProblems = [new LinkProblem(5_012_000_000, LinkProblemKind.Overrun, 2), new LinkProblem(5_013_000_000, LinkProblemKind.DamagedPacket, 3)],
         }.ToHtml();
         if (Environment.GetEnvironmentVariable("CANACQ_SAMPLES") is { Length: > 0 } folder) File.WriteAllText(Path.Combine(folder, "report.html"), html);
 
@@ -203,6 +204,8 @@ public sealed class IntegrityTests : IDisposable
         Assert.Contains("Bench_Request (7A0)", html);
         Assert.Contains("Motor_Status", html);
         Assert.Contains("<polyline", html);
+        Assert.Contains("<td>5.012</td><td>2</td><td></td>", html);
+        Assert.Contains("<td>5.013</td><td></td><td>3</td>", html);
         Assert.DoesNotContain("NaN", html);
         Assert.Equal(html.Split("<table").Length, html.Split("</table>").Length);
     }

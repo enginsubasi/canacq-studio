@@ -28,6 +28,9 @@ public sealed class MeasurementReport
     /// <summary>State of the serial connection, or null for an opened recording.</summary>
     public LinkHealth? Health { get; init; }
 
+    /// <summary>When the serial connection lost data.</summary>
+    public IReadOnlyList<LinkProblem> LinkProblems { get; init; } = [];
+
     public string ToHtml()
     {
         var html = new StringBuilder();
@@ -44,6 +47,7 @@ public sealed class MeasurementReport
         WriteLoad(html);
         WriteMessages(html);
         WriteMoments(html);
+        WriteLinkProblems(html);
         WriteAbsent(html);
         return html.Append("</body></html>\n").ToString();
     }
@@ -162,6 +166,20 @@ public sealed class MeasurementReport
 
         static string Sum(List<IntegrityEvent> events, IntegrityProblem problem) =>
             events.Where(e => e.Problem == problem).Sum(e => e.Amount) is var sum and > 0 ? Number(sum) : "";
+    }
+
+    /// <summary>Losses on the bus at the same moments as these came from the adapter or this computer.</summary>
+    private void WriteLinkProblems(StringBuilder html)
+    {
+        if (LinkProblems.Count == 0) return;
+        html.Append("<h2>When the serial connection lost data</h2>\n<p class=\"muted\">Frames missing at these moments were lost between the adapter and this computer, not on the bus.")
+            .Append(LinkProblems.Count > MaxMoments ? $" Only the first {MaxMoments} are listed." : "")
+            .Append("</p>\n<div class=\"scroll\"><table>\n<tr><th>Time (s)</th><th>Driver overruns</th><th>Damaged packets</th></tr>\n");
+        foreach (var problem in LinkProblems.Take(MaxMoments))
+            html.Append("<tr><td>").Append((problem.TimeNs / 1e9).ToString("F3", CultureInfo.InvariantCulture)).Append("</td><td>")
+                .Append(problem.Kind == LinkProblemKind.Overrun ? Number(problem.Amount) : "").Append("</td><td>")
+                .Append(problem.Kind == LinkProblemKind.DamagedPacket ? Number(problem.Amount) : "").Append("</td></tr>\n");
+        html.Append("</table></div>\n");
     }
 
     private void WriteAbsent(StringBuilder html)

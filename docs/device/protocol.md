@@ -143,6 +143,25 @@ The same frames written in groups were lost heavily: at 500 kbps, groups of 4 av
 
 **The adapter needs time after a configuration command.** Frames sent within about 60 ms were lost, and in 8 of 24 such runs the adapter then transmitted nothing at all until the next configuration. It gave no sign of this. With 100 ms or more, all frames of every run came back (8 of 8 runs). Leave a clear margin; the application waits 250 ms. The retransmission setting made no difference.
 
+### 2026-12-25: live network
+
+A test bench with five nodes, 500 kbit/s, 2,686 frames/s, about 64% load. Every message carries an alive counter and a checksum. The computer was in ordinary use.
+
+| Situation | Result |
+|-----------|--------|
+| Silent, 9 min 49 s | 4 of 1,581,765 frames missing, all within 0.1 s. The serial driver reported 3 overruns and one packet was damaged, so the loss was probably between adapter and computer |
+| Silent, further runs of 50, 25, and 6 s | nothing missing after the start |
+| Normal, 25 s without sending | nothing missing |
+| Normal, sending one 29-bit frame at a time | **received frames go missing around the sent ones** |
+
+**Sending makes the adapter miss received frames.** At 5 frames/s, 36 of 51 sent frames were followed by missing frames within 25 ms, against none in an equal window 50 ms later. At 1 frame/s it was 4 of 11. Usually one or two frames are missing, but one run had a pause of 0.7 s and another of 68 ms. With and without automatic retransmission, losses occurred. Reception returned by itself each time.
+
+The bus itself kept running as far as can be told: nodes that detect a silence of 100 ms reported no fault after the 0.7 s pause, and traffic resumed at its usual rate without a backlog. Whether the sent frames reached the bus was not verified with another node. Rates above 20 frames/s were not tried on the live network. The cause inside the adapter is unknown.
+
+Consequence: use Silent mode when every received frame matters.
+
+**After a configuration command the adapter pauses.** It first delivers frames received with the previous configuration, then nothing for about 50 ms. The application discards everything until the 250 ms settling time is over, because the pause looks like a loss.
+
 Stray bytes: during 3,000 looped-back frames the adapter inserted 33 extra `0x00` bytes **between** packets. No packet was damaged. A parser must skip them and must not count them as lost frames.
 
 ## Undocumented

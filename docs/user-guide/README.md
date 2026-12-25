@@ -55,6 +55,8 @@ Separate terms with commas. The filter changes only the display; all frames are 
 
 The application leaves at least 0.6 ms between frames, because the adapter silently drops frames sent in groups. About 1,600 frames per second is the limit.
 
+> While sending on a busy bus, the adapter misses some received frames, usually one or two around each sent frame and rarely for up to 0.7 s. Measure in Silent mode when every frame matters.
+
 ## Recording and files
 
 - **Record** writes to a file while measuring and includes everything since the start.
@@ -82,7 +84,7 @@ The adapter does not report frames it drops. Networks whose messages carry an al
 
 - After a database is added, a counter is found by its name, for example `AliveCounter`. The status bar then shows **Missing**.
 - **Measurement > Counters and checksums** chooses the signals by hand and sets up the checksum. The choice is stored in the project.
-- **File > Save report** writes one web page with losses, checksum errors, cycle times, and bus load. It works during and after a measurement and for opened recordings.
+- **File > Save report** writes one web page with losses, checksum errors, cycle times, and bus load. It works during and after a measurement and for opened recordings. For a live measurement it also lists when the serial connection lost data, so losses in the computer can be told from losses on the bus.
 
 A counter shows that a frame did not arrive, not where it was lost. Losses of many messages at the same moment point to the adapter or this computer; losses of one message point to its sender. A message that stays away for more than ten cycles and half a second counts as interrupted, because its sender may have restarted.
 

@@ -99,7 +99,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
     public bool CanTransmit => _measurement is { IsRunning: true } m && m.Config.Mode != CanMode.Silent;
     public string TransmitHint => !IsRunning
         ? "Start a measurement in Normal mode to transmit."
-        : CanTransmit ? "Allows sending frames to the adapter." : "Silent mode cannot transmit. Stop and choose Normal mode.";
+        : CanTransmit ? "Allows sending frames to the adapter. On a busy bus the adapter misses some received frames around every frame it sends." : "Silent mode cannot transmit. Stop and choose Normal mode.";
 
     // Data
 
@@ -230,7 +230,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
 
     private void FinishMeasurement(Measurement measurement)
     {
-        _lastHealth = measurement.Health;
+        (_lastHealth, _lastLinkProblems) = (measurement.Health, measurement.LinkProblems);
         _measurement = null;
         TransmitEnabled = false;
         StopReplay();
@@ -850,7 +850,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
         var old = Data;
         Data = data;
         Trace.Data = data;
-        _lastHealth = null;
+        (_lastHealth, _lastLinkProblems) = (null, []);
         UpdateIntegrity();
         IsPaused = false;
         TriggerEvents = [];
