@@ -35,6 +35,6 @@ A dedicated thread reads bytes, parses frames, assigns times, and appends to the
 
 ## Choices
 
-- .NET 9, Avalonia 12, DbcParserLib, System.IO.Ports, xUnit.
+- .NET 10 (first built on .NET 9), Avalonia 12, DbcParserLib, System.IO.Ports, xUnit.
 - The trace and graphics are custom-drawn controls, because general-purpose tables and charts are the main performance risk.
 - All colors are theme resources. Only the light theme is offered at first.

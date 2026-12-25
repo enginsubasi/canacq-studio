@@ -26,7 +26,7 @@ The adapter has no clock, so timestamps come from the computer. It does not repo
 
 ## Run from source
 
-Requires the [.NET 9 SDK](https://dotnet.microsoft.com/download). On Windows, also the CH341SER driver from the Waveshare wiki.
+Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download). On Windows, also the CH341SER driver from the Waveshare wiki.
 
 ```sh
 dotnet run --project src/CanAcq.App -c Release

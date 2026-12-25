@@ -26,7 +26,7 @@ Running record of scoping discussions and the **primary reference when design st
 **Technology**
 
 - Preference: reach the goals without installing anything new. If that is not possible, C# with Avalonia is approved.
-- Outcome: C# with Avalonia on the already installed .NET 9 SDK. Avalonia is a NuGet package restored per project, not a system installation. .NET 9 is out of support, so move to .NET 10 LTS before the first public release.
+- Outcome: C# with Avalonia on the already installed .NET 9 SDK. Avalonia is a NuGet package restored per project, not a system installation. .NET 9 went out of support in November 2026, so the project moved to .NET 10 LTS, supported until November 2028, on 2026-12-25 with the approval of the maintainer.
 
 **Vendor tool slowdown**
 

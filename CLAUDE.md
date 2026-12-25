@@ -6,7 +6,7 @@ Working rules for this repository.
 
 CANAcq Studio is an open-source interface built specifically for the Waveshare USB-CAN-A adapter.
 
-**Current phase: development**, started by the maintainer on 2026-12-25. The stack is C# with Avalonia UI on .NET 9. Check `docs/development/progress.md` for status and limits, and keep it current.
+**Current phase: development**, started by the maintainer on 2026-12-25. The stack is C# with Avalonia UI on .NET 10. Check `docs/development/progress.md` for status and limits, and keep it current.
 
 `docs/specs/discussion-notes.md` is the primary reference for design, together with the approved roadmap in `docs/specs/2026-12-25-roadmap-design.md`. Read it before any scoping or design work, and update it after each discussion. Keep maintainer statements separate from proposals.
 
