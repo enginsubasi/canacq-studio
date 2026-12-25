@@ -14,6 +14,7 @@ public sealed class MdfWriter : IRecordingWriter
     private const int BlockBytes = 1 << 20;
     private const int HeaderPosition = 64;
     private const int HeaderLength = 104;
+    private const byte MaximumLengthChannel = 5;
 
     private sealed class Group(string name, int recordBytes)
     {
@@ -121,10 +122,14 @@ public sealed class MdfWriter : IRecordingWriter
         {
             ("BusChannel", 8, 0, 8, 0), ("ID", 12, 0, 29, 0), ("IDE", 9, 5, 1, 0), ("DLC", 9, 0, 4, 0), ("DataLength", 10, 0, 8, 0), ("Dir", 9, 4, 1, 0),
         };
-        if (group == _data) members.Add(("DataBytes", 16, 0, 64, 10));
-        long member = 0;
+        long member = 0, dataLength = 0;
         foreach (var (name, offset, bit, bits, type) in Enumerable.Reverse(members))
+        {
             member = WriteChannel($"{group.Name}.{name}", member, 0, 0, 0, 0, type, offset, bit, bits, busEvent: true);
+            if (name == "DataLength") dataLength = member;
+        }
+        // Only the first DataLength bytes are valid, so the channel refers to that one, which must be written before it.
+        if (group == _data) member = WriteChannel($"{group.Name}.DataBytes", member, 0, 0, MaximumLengthChannel, 0, 10, 16, 0, 64, busEvent: true, dataLength);
 
         var frame = WriteChannel(group.Name, 0, member, 0, 0, 0, 10, 8, 0, (group.RecordBytes - 8) * 8, busEvent: true);
         var time = WriteChannel("Timestamp", frame, 0, seconds, 2, 1, 4, 0, 0, 64, busEvent: false);
@@ -148,7 +153,7 @@ public sealed class MdfWriter : IRecordingWriter
     }
 
     private long WriteChannel(
-        string name, long next, long composition, long unit, byte type, byte sync, int dataType, int byteOffset, int bitOffset, int bits, bool busEvent)
+        string name, long next, long composition, long unit, byte type, byte sync, int dataType, int byteOffset, int bitOffset, int bits, bool busEvent, long size = 0)
     {
         var data = new byte[72];
         data[0] = type;
@@ -158,7 +163,7 @@ public sealed class MdfWriter : IRecordingWriter
         BinaryPrimitives.WriteInt32LittleEndian(data.AsSpan(4), byteOffset);
         BinaryPrimitives.WriteInt32LittleEndian(data.AsSpan(8), bits);
         BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(12), busEvent ? 0x400u : 0);
-        return WriteBlock("##CN", [next, composition, WriteText(name), 0, 0, 0, unit, 0], data);
+        return WriteBlock("##CN", [next, composition, WriteText(name), 0, 0, size, unit, 0], data);
     }
 
     private long WriteText(string text) => WriteBlock("##TX", [], Encoding.UTF8.GetBytes(text + "\0"), pad: true);

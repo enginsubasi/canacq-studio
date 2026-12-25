@@ -58,6 +58,22 @@ public sealed class BinaryRecordingTests(ITestOutputHelper output) : IDisposable
         Assert.True(frames.AsSpan().SequenceEqual(read));
     }
 
+    /// <summary>Other tools reject short frames in a fixed field of eight bytes, so the field must name its length channel.</summary>
+    [Fact]
+    public void Mdf_data_bytes_refer_to_their_length()
+    {
+        var bytes = File.ReadAllBytes(Write("length.mf4", RecordingTests.Variety));
+        var channels = new Dictionary<string, (long Position, byte Type, long Size)>();
+        for (var at = 0; (at = bytes.AsSpan(at).IndexOf("##CN"u8) is var next and >= 0 ? at + next : -1) >= 0; at += 4)
+        {
+            var name = (int)BitConverter.ToInt64(bytes, at + 24 + 2 * 8) + 24;
+            var end = Array.IndexOf(bytes, (byte)0, name);
+            channels[Encoding.UTF8.GetString(bytes, name, end - name)] = (at, bytes[at + 24 + 8 * 8], BitConverter.ToInt64(bytes, at + 24 + 5 * 8));
+        }
+        Assert.Equal(5, channels["CAN_DataFrame.DataBytes"].Type);
+        Assert.Equal(channels["CAN_DataFrame.DataLength"].Position, channels["CAN_DataFrame.DataBytes"].Size);
+    }
+
     /// <summary>Writes sample files for checks with other tools when CANACQ_SAMPLES names a folder.</summary>
     [Fact]
     public void Writes_samples_for_other_tools()

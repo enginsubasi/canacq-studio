@@ -12,7 +12,7 @@ Development was started by the maintainer on 2026-12-25. This file lets work res
 ## Status
 
 - [x] Phase 1: MVP implemented, see [plan](plan-mvp.md). Open: the live network tests below
-- [x] Phase 2: measurement and analysis. Open: a check of MDF and BLF files with other tools
+- [x] Phase 2: measurement and analysis. MDF, BLF, and signal decoding agree with MATLAB, see below
 - [x] Phase 3: stimulation and automation
 - [x] Phase 4: diagnostics, tested only against a simulated ECU. Writing UDS services are left for a decision by the maintainer
 - [x] Phase 5: measurement and calibration over XCP, tested only against a simulated ECU. Not done: CCP, seed and key
@@ -26,6 +26,19 @@ Development was started by the maintainer on 2026-12-25. This file lets work res
 | Real adapter, mode `0x03`, 1,650 frames/s | 4,965 of 4,965 frames returned, median round trip 1.6 ms |
 | Process killed during a measurement | all frames up to the last second recoverable |
 
+## Compared with MATLAB
+
+Checked on 2026-12-25 with R2024b and its Vehicle Network Toolbox, which reads DBC and BLF through Vector libraries.
+
+| What | Result |
+|------|--------|
+| Our `.mf4`, 50,006 frames including remote and error frames | identical in content and time; `canMessageTimetable` converts all 50,004 data frames |
+| Our `.blf`, same frames | identical in content and time; MATLAB does not show the direction |
+| A `.blf` written by MATLAB, 1,999 frames | read identically by our reader |
+| Signal values of the sample DBC, the bench DBC, and a generated DBC with 699 signals | 11,601 of 11,601 common values equal: Intel and Motorola, signed, float, double, multiplexed, extended IDs |
+
+Vector libraries refuse a DBC whose `CM_` lines follow its `BA_` lines, with only "Unspecified error". Our reader accepts it. The bench DBC has this order; a copy with `CM_` moved before `BA_DEF_` opens.
+
 ## Waiting for the maintainer
 
 In a sensible order:
@@ -33,7 +46,7 @@ In a sensible order:
 1. **Live network, listening only.** Connect as described in the [discussion notes](../specs/discussion-notes.md#pending-hardware-work): USB first, start in Silent mode at 500 kbit/s, then attach CAN_H and CAN_L. Load the bench DBC and check the values.
 2. **One hour on the live network** to finish phase 1. Compare the alive counters in the recording to find frames lost in the adapter.
 3. **Silent mode proof** with exactly one other node.
-4. **Open a recorded `.mf4` and `.blf`** in CANalyzer, asammdf, or MATLAB. They were tested only against our own reader and hand-built files; MATLAB did not start unattended.
+4. **Open a recorded `.mf4` and `.blf`** in CANalyzer or asammdf. MATLAB already reads both.
 5. **Serial capture of the vendor tool** for bus status, ID list, and manual bit timing.
 6. OBD-2 on a real vehicle, parked.
 7. XCP on a real ECU; one bench board needs a small XCP slave first.
@@ -51,6 +64,7 @@ Decisions to review:
 - Transmitting is limited to about 1,600 frames per second by the adapter.
 - The custom-drawn tables are not readable by screen readers.
 - Tests that use the adapter run only when `CANACQ_HARDWARE_PORT` names its port. They use mode `0x03` only.
+- Run the App tests and the timing tests of the core one after the other, without other load. In parallel, the check for a responsive window fails.
 
 ## Next step
 
