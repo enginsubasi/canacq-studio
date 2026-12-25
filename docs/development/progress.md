@@ -27,6 +27,10 @@ Development was started by the maintainer on 2026-12-25. This file lets work res
 | Real adapter, one write | 0.2 ms, up to 45 ms on a busy computer. Frames start 0.6 ms apart and at least 0.3 ms after the previous write ended, about 1,570 frames/s, 12,669 of 12,669 returned |
 | Process killed during a measurement | all frames up to the last second recoverable |
 
+## Counter and checksum checks
+
+The checks were compared with frames built by independent C code for a 4-bit counter and an XOR checksum: 5,000 frames without a false alarm, 49 of 49 removed frames counted, 50 of 50 detectable bit errors found. With 3% random losses and uneven arrival the count is exact. Losses on a real bus are still to be measured.
+
 ## Compared with MATLAB
 
 Checked on 2026-12-25 with R2024b and its Vehicle Network Toolbox, which reads DBC and BLF through Vector libraries.
@@ -45,7 +49,7 @@ Vector libraries refuse a DBC whose `CM_` lines follow its `BA_` lines, with onl
 In a sensible order:
 
 1. **Live network, listening only.** Connect as described in the [discussion notes](../specs/discussion-notes.md#pending-hardware-work): USB first, start in Silent mode at 500 kbit/s, then attach CAN_H and CAN_L. Load the bench DBC and check the values.
-2. **One hour on the live network** to finish phase 1. Compare the alive counters in the recording to find frames lost in the adapter.
+2. **One hour on the live network** to finish phase 1. The status bar counts missing frames with the alive counters. Set up the checksum under Measurement > Counters and checksums, and save the report at the end.
 3. **Silent mode proof** with exactly one other node.
 4. **Open a recorded `.mf4` and `.blf`** in CANalyzer or asammdf. MATLAB already reads both.
 5. **Serial capture of the vendor tool** for bus status, ID list, and manual bit timing.

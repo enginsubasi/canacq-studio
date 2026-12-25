@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using CanAcq.Core.Analysis;
 using CanAcq.Core.Protocol;
 using CanAcq.Core.Recording;
 using CanAcq.Core.Transmit;
@@ -98,6 +99,10 @@ public sealed record ProjectFile
     public IReadOnlyList<TransmitEntry> Transmit { get; init; } = [];
     public IReadOnlyList<WatchedSignal> Signals { get; init; } = [];
     public string TraceFilter { get; init; } = "";
+
+    /// <summary>Counter and checksum signals, or null to look for a counter by its name.</summary>
+    public IntegritySettings? Integrity { get; init; }
+
     public IReadOnlyList<TriggerDefinition> Triggers { get; init; } = [];
     public IReadOnlyList<ReplyEntry> Replies { get; init; } = [];
     public IReadOnlyList<PanelElement> Panel { get; init; } = [];

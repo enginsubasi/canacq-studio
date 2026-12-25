@@ -42,7 +42,6 @@ public static class DemoTraffic
 
         Span<byte> data = stackalloc byte[8];
         data.Clear();
-        data[7] = (byte)(round & 0x0F);
         switch (id)
         {
             case 0x101: Little(data, 0, torque * 10); Little(data, 2, 13000); data[4] = 1; break;
@@ -54,6 +53,11 @@ public static class DemoTraffic
             case 0x210: data[0] = (byte)(95 + 10 * Math.Sin(seconds / 30)); data[1] = (byte)(88 + 6 * Math.Sin(seconds / 20)); break;
             default: BitConverter.TryWriteBytes(data, (uint)round); data[4] = (byte)id; break;
         }
+        // Alive counter in the low half of the last byte. Two messages are sent only in some rounds.
+        data[7] = (byte)((id == 0x200 ? round / 2 : id == 0x210 ? round / 10 : round) & 0x0F);
+        var checksum = 0;
+        foreach (var value in data) checksum ^= value;
+        data[7] |= (byte)((checksum & 0x0F) << 4);
         return CanFrame.Create(id, data);
     }
 

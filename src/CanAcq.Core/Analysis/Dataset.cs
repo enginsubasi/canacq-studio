@@ -103,6 +103,18 @@ public sealed class Dataset : IDisposable
         FilterIndex.Start();
     }
 
+    /// <summary>Checks of counters and checksums, or null if no message has such signals.</summary>
+    public IntegrityMonitor? Integrity { get; private set; }
+
+    /// <summary>Checks all frames from the first one on with these settings.</summary>
+    public void CheckIntegrity(DatabaseSet databases, IntegritySettings settings)
+    {
+        Integrity?.Dispose();
+        var monitor = new IntegrityMonitor(Frames, databases, settings);
+        Integrity = monitor.IsUseful ? monitor : null;
+        Integrity?.Start();
+    }
+
     /// <summary>Returns the samples of a signal, starting to collect them from the first frame if needed.</summary>
     public SignalSampler Watch(MessageDefinition message, SignalDefinition signal)
     {
@@ -147,6 +159,7 @@ public sealed class Dataset : IDisposable
         foreach (var sampler in _expressions.Values) sampler.Dispose();
         _expressions.Clear();
         FilterIndex?.Dispose();
+        Integrity?.Dispose();
         Statistics.Dispose();
         Frames.Dispose();
         File.Delete(Path.Combine(_folder, _baseName + ".json"));

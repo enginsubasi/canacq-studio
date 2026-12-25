@@ -76,6 +76,18 @@ After a crash, the application offers to recover the interrupted measurement.
 
 **Replay recording** in the Transmit pane sends a recording to the adapter with its original timing. The trace filter selects which frames are sent. Dense recordings fall behind, because the adapter accepts only about 1,600 frames per second.
 
+## Missing frames and checksums
+
+The adapter does not report frames it drops. Networks whose messages carry an alive counter reveal them anyway:
+
+- After a database is added, a counter is found by its name, for example `AliveCounter`. The status bar then shows **Missing**.
+- **Measurement > Counters and checksums** chooses the signals by hand and sets up the checksum. The choice is stored in the project.
+- **File > Save report** writes one web page with losses, checksum errors, cycle times, and bus load. It works during and after a measurement and for opened recordings.
+
+A counter shows that a frame did not arrive, not where it was lost. Losses of many messages at the same moment point to the adapter or this computer; losses of one message point to its sender. A message that stays away for more than ten cycles and half a second counts as interrupted, because its sender may have restarted.
+
+Supported checksums: XOR, sum, and CRC-8 with the polynomials 1D, 2F, and 07. Calculations that include a data ID, such as the AUTOSAR E2E profiles, are not supported.
+
 ## Analyze
 
 ![Analyze tab](../images/analyze.png)

@@ -230,6 +230,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
 
     private void FinishMeasurement(Measurement measurement)
     {
+        _lastHealth = measurement.Health;
         _measurement = null;
         TransmitEnabled = false;
         StopReplay();
@@ -561,6 +562,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
     {
         Databases = new DatabaseSet(LoadedDatabases);
         Trace.Databases = Databases;
+        UpdateIntegrity();
         foreach (var signal in Signals) signal.Bind(Databases, Data);
         foreach (var row in TransmitRows) row.Bind(Databases);
         foreach (var element in PanelElements) element.Bind(Databases);
@@ -668,6 +670,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
         Script = ScriptPath ?? "",
         EcuDescription = Ecu?.Path ?? "",
         TraceFilter = FilterText,
+        Integrity = _integrity,
     };
 
     public void ApplyProject(ProjectFile project)
@@ -683,6 +686,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
         FilterMaskText = connection.FilterMask;
 
         foreach (var signal in Signals.ToList()) RemoveSignal(signal);
+        _integrity = project.Integrity;
         LoadedDatabases.Clear();
         RebuildDatabases();
         ClearMessage();
@@ -772,7 +776,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
 
     /// <summary>True while background work still catches up with stored frames.</summary>
     private bool HasBacklog() => Data is { } data
-        && (data.Statistics.Backlog > 0 || data.FilterIndex?.Backlog > 0 || Signals.Any(s => s.Sampler?.Backlog > 0));
+        && (data.Statistics.Backlog > 0 || data.FilterIndex?.Backlog > 0 || data.Integrity?.Backlog > 0 || Signals.Any(s => s.Sampler?.Backlog > 0));
 
     private void RefreshNumbers()
     {
@@ -792,6 +796,7 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
             if (TransmitEnabled && !measurement.TransmitEnabled) TransmitEnabled = false;
             if (_scheduler?.Failure is { } failure) ShowError($"Transmitting stopped: {failure.Message}");
         }
+        RefreshIntegrity();
         if (_recorder?.Failure is not null) StopRecording();
         if (_recorder is TriggeredRecorder triggered) TriggerEvents = triggered.Events;
         RefreshReplay();
@@ -845,6 +850,8 @@ public sealed partial class WorkspaceViewModel : ObservableObject, IDisposable
         var old = Data;
         Data = data;
         Trace.Data = data;
+        _lastHealth = null;
+        UpdateIntegrity();
         IsPaused = false;
         TriggerEvents = [];
         Plot.Reset();

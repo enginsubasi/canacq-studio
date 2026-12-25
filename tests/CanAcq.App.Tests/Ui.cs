@@ -5,6 +5,7 @@ using Avalonia.Headless;
 using Avalonia.Threading;
 using CanAcq.App.Services;
 using CanAcq.App.ViewModels;
+using CanAcq.Core.Analysis;
 using CanAcq.Core.Databases;
 using CanAcq.Core.Projects;
 using CanAcq.Core.Recording;
@@ -48,6 +49,8 @@ public sealed class FakeDialogs : IDialogs
     public Task<PanelElement?> EditPanelElementAsync(DatabaseSet databases) => Task.FromResult(Element);
     public WatchedSignal? Formula { get; set; }
     public IReadOnlyList<TriggerDefinition>? Triggers { get; set; }
+    public IntegritySettings? Integrity { get; set; }
+    public Task<IntegritySettings?> EditIntegrityAsync(IntegritySettings settings, DatabaseSet databases) => Task.FromResult(Integrity);
     public Task<WatchedSignal?> EditFormulaAsync(DatabaseSet databases) => Task.FromResult(Formula);
 
     public Task<IReadOnlyList<TriggerDefinition>?> EditTriggersAsync(IReadOnlyList<TriggerDefinition> triggers, DatabaseSet databases) =>

@@ -20,6 +20,7 @@
             <Separator />
             <MenuItem Header="Open _recording..." Command="{Binding OpenRecordingCommand}" IsEnabled="{Binding IsStopped}" />
             <MenuItem Header="Save _measurement..." Command="{Binding SaveMeasurementCommand}" />
+            <MenuItem Header="Save re_port..." Command="{Binding SaveReportCommand}" />
             <MenuItem Header="Export _frames as CSV..." Command="{Binding ExportFramesCommand}" />
             <MenuItem Header="Export s_ignals as CSV..." Command="{Binding ExportSignalsCommand}" />
             <MenuItem Header="Export s_tatistics as CSV..." Command="{Binding ExportStatisticsCommand}" />
@@ -32,6 +33,7 @@
             <MenuItem Header="Record on _trigger..." Command="{Binding RecordOnTriggerCommand}" IsEnabled="{Binding IsRunning}" />
             <Separator />
             <MenuItem Header="_Edit triggers..." Command="{Binding EditTriggersCommand}" />
+            <MenuItem Header="_Counters and checksums..." Command="{Binding EditIntegrityCommand}" />
           </MenuItem>
           <MenuItem Header="_Database">
             <MenuItem Header="_Add DBC database..." Command="{Binding AddDatabaseCommand}" />
@@ -100,7 +102,8 @@
         <StackPanel Orientation="Horizontal" Spacing="6" ToolTip.Tip="How full the serial receive buffer is"><TextBlock Classes="muted" Text="Buffer" /><TextBlock Classes="mono" Text="{Binding BufferText}" /></StackPanel>
         <StackPanel Orientation="Horizontal" Spacing="6" ToolTip.Tip="Overruns reported by the serial driver"><TextBlock Classes="muted" Text="Lost in software" /><TextBlock Classes="mono" Text="{Binding LostText}" /></StackPanel>
         <StackPanel Orientation="Horizontal" Spacing="6" ToolTip.Tip="Packets that arrived incomplete or corrupted"><TextBlock Classes="muted" Text="Damaged" /><TextBlock Classes="mono" Text="{Binding DamagedText}" /></StackPanel>
-        <StackPanel Orientation="Horizontal" Spacing="6" ToolTip.Tip="The adapter does not tell when it drops frames"><TextBlock Classes="muted" Text="Lost in adapter" /><TextBlock Classes="mono" Text="not reported" /></StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="6" ToolTip.Tip="Found by the counter in the messages. The adapter does not tell when it drops frames. Set up under Measurement > Counters and checksums."><TextBlock Classes="muted" Text="Missing" /><TextBlock Classes="mono" Classes.alarm="{Binding HasMissing}" Text="{Binding MissingText}" /></StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="6" ToolTip.Tip="Frames whose checksum does not match their data. Set up under Measurement > Counters and checksums."><TextBlock Classes="muted" Text="Wrong checksum" /><TextBlock Classes="mono" Classes.alarm="{Binding HasChecksumErrors}" Text="{Binding ChecksumText}" /></StackPanel>
         <StackPanel Orientation="Horizontal" Spacing="6" ToolTip.Tip="Times are taken by this computer. The adapter has no clock."><TextBlock Classes="muted" Text="Timestamps" /><TextBlock Classes="mono" Text="host" /></StackPanel>
       </WrapPanel>
     </Border>

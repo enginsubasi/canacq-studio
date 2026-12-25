@@ -1,3 +1,4 @@
+using CanAcq.Core.Analysis;
 using CanAcq.Core.Databases;
 using CanAcq.Core.Projects;
 using CanAcq.Core.Recording;
@@ -14,6 +15,7 @@ public sealed record FileKind(string Name, params string[] Patterns)
     /// <summary>All recording formats at once, for opening.</summary>
     public static readonly FileKind AnyRecording = new("CAN recordings", [.. RecordingFormat.All.Select(f => "*" + f.Extension)]);
     public static readonly FileKind Csv = new("Comma-separated values", "*.csv");
+    public static readonly FileKind Report = new("Web page", "*.html");
     public static readonly FileKind Text = new("Text file", "*.txt");
     public static readonly FileKind A2l = new("ASAP2 description", "*.a2l");
     public static readonly FileKind CalibrationSet = new("Calibration data set", "*.cancal");
@@ -38,6 +40,9 @@ public interface IDialogs
 
     /// <summary>Asks for a formula. Returns null if cancelled.</summary>
     Task<WatchedSignal?> EditFormulaAsync(DatabaseSet databases);
+
+    /// <summary>Lets the user choose counter and checksum signals. Returns null if cancelled.</summary>
+    Task<IntegritySettings?> EditIntegrityAsync(IntegritySettings settings, DatabaseSet databases);
 
     /// <summary>Lets the user edit the triggers. Returns null if cancelled.</summary>
     Task<IReadOnlyList<TriggerDefinition>?> EditTriggersAsync(IReadOnlyList<TriggerDefinition> triggers, DatabaseSet databases);

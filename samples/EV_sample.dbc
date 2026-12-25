@@ -10,32 +10,46 @@ BO_ 257 Torque_Command: 8 VCU
  SG_ TorqueRequest : 0|16@1- (0.1,0) [-300|300] "Nm" INV
  SG_ SpeedLimit : 16|16@1+ (0.01,0) [0|250] "km/h" INV
  SG_ EnableFlag : 32|1@1+ (1,0) [0|1] "" INV
+ SG_ AliveCounter : 56|4@1+ (1,0) [0|15] "" INV
+ SG_ Checksum : 60|4@1+ (1,0) [0|15] "" INV
 
 BO_ 272 Motor_Status: 8 INV
  SG_ MotorTorque : 0|16@1- (0.1,0) [-300|300] "Nm" VCU
  SG_ MotorSpeed : 16|16@1- (1,0) [-20000|20000] "rpm" VCU
  SG_ DcCurrent : 32|16@1- (0.1,0) [-600|600] "A" VCU
+ SG_ AliveCounter : 56|4@1+ (1,0) [0|15] "" VCU
+ SG_ Checksum : 60|4@1+ (1,0) [0|15] "" VCU
 
 BO_ 288 Pack_Status: 8 BMS
  SG_ PackVoltage : 0|16@1+ (0.1,0) [0|500] "V" VCU
  SG_ PackCurrent : 16|16@1- (0.1,0) [-600|600] "A" VCU
  SG_ StateOfCharge : 32|8@1+ (0.5,0) [0|100] "%" VCU,HMI
+ SG_ AliveCounter : 56|4@1+ (1,0) [0|15] "" VCU
+ SG_ Checksum : 60|4@1+ (1,0) [0|15] "" VCU
 
 BO_ 320 Wheel_Speed_Front: 8 INV
  SG_ WheelSpeedLeft : 7|16@0+ (0.01,0) [0|250] "km/h" VCU
  SG_ WheelSpeedRight : 23|16@0+ (0.01,0) [0|250] "km/h" VCU
+ SG_ AliveCounter : 56|4@1+ (1,0) [0|15] "" VCU
+ SG_ Checksum : 60|4@1+ (1,0) [0|15] "" VCU
 
 BO_ 336 Steering_Angle: 8 VCU
  SG_ SteeringAngle : 0|16@1- (0.1,0) [-540|540] "deg" HMI
+ SG_ AliveCounter : 56|4@1+ (1,0) [0|15] "" INV
+ SG_ Checksum : 60|4@1+ (1,0) [0|15] "" INV
 
 BO_ 512 Vehicle_Status: 8 VCU
  SG_ VehicleState : 0|8@1+ (1,0) [0|4] "" INV,BMS,HMI
  SG_ GearSelected : 8|8@1+ (1,0) [0|3] "" INV,HMI
  SG_ VehicleSpeed : 32|16@1- (0.01,0) [0|250] "km/h" HMI
+ SG_ AliveCounter : 56|4@1+ (1,0) [0|15] "" INV
+ SG_ Checksum : 60|4@1+ (1,0) [0|15] "" INV
 
 BO_ 528 Motor_Temperatures: 8 INV
  SG_ MotorTemp : 0|8@1+ (1,-40) [-40|215] "C" HMI
  SG_ InverterTemp : 8|8@1+ (1,-40) [-40|215] "C" HMI
+ SG_ AliveCounter : 56|4@1+ (1,0) [0|15] "" VCU
+ SG_ Checksum : 60|4@1+ (1,0) [0|15] "" VCU
 
 BO_ 1952 Bench_Request: 8 HMI
  SG_ RequestCode : 0|8@1+ (1,0) [0|255] "" VCU

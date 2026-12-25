@@ -30,6 +30,10 @@
   <Style Selector="TextBlock.mono">
     <Setter Property="FontFamily" Value="{StaticResource StudioMono}" />
   </Style>
+  <Style Selector="TextBlock.alarm">
+    <Setter Property="Foreground" Value="{DynamicResource StudioDanger}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
   <Style Selector="TextBox.mono">
     <Setter Property="FontFamily" Value="{StaticResource StudioMono}" />
   </Style>

@@ -191,7 +191,7 @@ public class WindowTests
         workspace.Trace.Toggle(2);
         Assert.True(workspace.Trace.GetRow(3)!.Value.IsSignal);
         Assert.Equal("DcCurrent", workspace.Trace.GetRow(5)!.Value.Signal!.Value.Signal.Name);
-        Assert.False(workspace.Trace.GetRow(6)!.Value.IsSignal);
+        Assert.False(workspace.Trace.GetRow(8)!.Value.IsSignal);
         workspace.Trace.Toggle(2);
 
         workspace.FilterText = "Moto";
@@ -547,4 +547,62 @@ public class WindowTests
         Assert.Contains(error, row.Error);
         Assert.Equal(row.IsValid, row.Item.Active);
     }
+
+    [Fact]
+    public Task Missing_frames_and_wrong_checksums_are_shown_and_reported() => Ui.Run(async (window, dialogs, folder) =>
+    {
+        var workspace = window.Workspace;
+        Assert.Equal("not checked", workspace.MissingText);
+        workspace.AddDatabase(Ui.SamplePath);
+        var path = Path.Combine(folder, "lossy.asc");
+        using (var writer = RecordingFormat.ForFile(path).CreateWriter(path, DateTime.Now))
+            writer.Write([.. Enumerable.Range(0, 20_000).Select(i => (Number: i, Frame: CanAcq.Core.Device.DemoTraffic.Generate(i, i / 2700.0) with { TimeNs = (long)(i / 2700.0 * 1e9) }))
+                .Where(f => f.Number != 5401)
+                .Select(f => f.Number == 8101 ? f.Frame with { Data = f.Frame.Data ^ 1 } : f.Frame)]);
+        await workspace.OpenRecordingAsync(path);
+        await Ui.WaitFor(() => { workspace.Tick(force: true); return workspace.Data!.Integrity is { Backlog: 0 }; }, "the counter check");
+        workspace.Tick(force: true);
+        Assert.Equal("AliveCounter", workspace.Integrity.Counter);
+        Assert.Equal("1", workspace.MissingText);
+        Assert.Equal("not checked", workspace.ChecksumText);
+
+        dialogs.Integrity = new() { Counter = "AliveCounter", Checksum = "Checksum", Method = CanAcq.Core.Analysis.ChecksumMethod.Xor };
+        await workspace.EditIntegrityAsync();
+        await Ui.WaitFor(() => { workspace.Tick(force: true); return workspace.ChecksumText == "1"; }, "the checksum check");
+        Assert.Equal("1", workspace.MissingText);
+        Ui.Capture(window, "integrity");
+
+        var report = Path.Combine(folder, "report.html");
+        dialogs.Files.Enqueue(report);
+        await workspace.SaveReportAsync();
+        Assert.False(workspace.MessageIsError, workspace.Message);
+        Assert.Contains("Missing frames", File.ReadAllText(report));
+
+        var project = Path.Combine(folder, "test.canacq");
+        workspace.ToProject().Save(project);
+        workspace.SetIntegrity(null);
+        workspace.OpenProject(project);
+        Assert.Equal(dialogs.Integrity, workspace.Integrity);
+    });
+
+    [Fact]
+    public Task Counter_dialog_offers_the_signals_of_the_database() => Ui.Run(async (window, _, _) =>
+    {
+        window.Workspace.AddDatabase(Ui.SamplePath);
+        var dialog = new Views.IntegrityWindow(window.Workspace.Integrity, window.Workspace.Databases);
+        dialog.Show();
+        Ui.Render();
+        Ui.Save(dialog, "integrity-dialog");
+        Assert.Equal("AliveCounter (7 messages)", dialog.FindControl<ComboBox>("CounterBox")!.SelectedItem!.ToString());
+        Assert.False(dialog.FindControl<TextBox>("StartBox")!.IsEnabled);
+        dialog.FindControl<ComboBox>("ChecksumBox")!.SelectedIndex = 1;
+        dialog.FindControl<TextBox>("StartBox")!.Text = "5G";
+        Ui.Render();
+        Assert.False(dialog.FindControl<Button>("Accept")!.IsEnabled);
+        dialog.FindControl<TextBox>("StartBox")!.Text = "55";
+        Ui.Render();
+        Assert.True(dialog.FindControl<Button>("Accept")!.IsEnabled);
+        dialog.Close();
+        await Task.CompletedTask;
+    });
 }

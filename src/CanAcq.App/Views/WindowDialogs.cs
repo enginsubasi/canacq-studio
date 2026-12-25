@@ -3,6 +3,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using CanAcq.App.Services;
+using CanAcq.Core.Analysis;
 using CanAcq.Core.Databases;
 using CanAcq.Core.Projects;
 using CanAcq.Core.Recording;
@@ -75,6 +76,9 @@ public sealed class WindowDialogs(Window owner) : IDialogs
     public Task<PanelElement?> EditPanelElementAsync(DatabaseSet databases) => new PanelElementWindow(databases).ShowDialog<PanelElement?>(owner);
 
     public Task<WatchedSignal?> EditFormulaAsync(DatabaseSet databases) => new FormulaWindow(databases).ShowDialog<WatchedSignal?>(owner);
+
+    public Task<IntegritySettings?> EditIntegrityAsync(IntegritySettings settings, DatabaseSet databases) =>
+        new IntegrityWindow(settings, databases).ShowDialog<IntegritySettings?>(owner);
 
     public Task<IReadOnlyList<TriggerDefinition>?> EditTriggersAsync(IReadOnlyList<TriggerDefinition> triggers, DatabaseSet databases) =>
         new TriggerWindow(triggers, databases).ShowDialog<IReadOnlyList<TriggerDefinition>?>(owner);
