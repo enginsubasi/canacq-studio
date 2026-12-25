@@ -60,7 +60,7 @@ Decisions to review:
 
 ## Known limits
 
-- Only Windows was tried. Linux should work but is untested.
+- On Linux only the automated tests ran, on GitHub and without the timing tests. The adapter and a real window were tried only on Windows.
 - Transmitting is limited to about 1,600 frames per second by the adapter.
 - The custom-drawn tables are not readable by screen readers.
 - Tests that use the adapter run only when `CANACQ_HARDWARE_PORT` names its port. They use mode `0x03` only.
